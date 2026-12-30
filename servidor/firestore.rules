@@ -10,7 +10,8 @@ rules_version = '2';
  *   wall|forum|library/{id}                       publicaciones públicas  (+ likes/{uid} y comments/{id})
  *   shares/{id}                                   proyectos compartidos por enlace
  *   reports/{id}                                  denuncias (solo las lee un administrador)
- *   feedback/{id}                                 comentarios y reportes (los crea quien tenga el correo verificado; los gestiona un administrador)
+ *   feedback/{id}                                 comentarios (los crea quien tenga el correo verificado; los gestiona un administrador)
+ *   feedback_limits/{uid}                         contador diario de comentarios
  *   bans/{uid}                                    cuentas suspendidas (las crea un administrador; la persona suspendida puede ver la suya)
  * Cada like y cada comentario lleva "owner" (el uid del dueño de la publicación): así la campanita puede avisar al dueño
  * con una consulta de grupo, sin servidor.
@@ -84,10 +85,43 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid && request.resource.data.tipo in ['bug', 'idea', 'otro']
         && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 1500
         && request.resource.data.estado == 'nuevo' && request.resource.data.ts is number
+        && existsAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid)).data.lastId == id
+        && getAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid)).data.window == request.time
+        && getAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid)).data.count is int
+        && getAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid)).data.count >= 1
+        && getAfter(/databases/$(database)/documents/feedback_limits/$(request.auth.uid)).data.count <= 5
         && (!('name' in request.resource.data) || texto(request.resource.data.name, 60)) && (!('correo' in request.resource.data) || texto(request.resource.data.correo, 120))
         && (!('tec' in request.resource.data) || tecValida(request.resource.data.tec));
       allow read, delete: if isAdmin();
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado']) && request.resource.data.estado in ['nuevo', 'visto', 'resuelto'];
+    }
+
+    // El límite se aplica en el servidor: cada comentario y su contador deben escribirse atómicamente.
+    match /feedback_limits/{uid} {
+      function valido() {
+        return request.resource.data.keys().hasOnly(['window', 'count', 'lastId'])
+          && request.resource.data.keys().hasAll(['window', 'count', 'lastId'])
+          && request.resource.data.window == request.time
+          && request.resource.data.count is int && request.resource.data.count >= 1 && request.resource.data.count <= 5
+          && request.resource.data.lastId is string && request.resource.data.lastId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && existsAfter(/databases/$(database)/documents/feedback/$(request.resource.data.lastId))
+          && getAfter(/databases/$(database)/documents/feedback/$(request.resource.data.lastId)).data.uid == request.auth.uid;
+      }
+      allow get: if mine(uid);
+      allow list: if false;
+      allow create: if activo() && mine(uid) && valido() && request.resource.data.count == 1;
+      allow update: if activo() && mine(uid) && valido() && (
+        (resource.data.window.year() == request.time.year()
+          && resource.data.window.month() == request.time.month()
+          && resource.data.window.day() == request.time.day()
+          && resource.data.count < 5 && request.resource.data.count == resource.data.count + 1)
+        || ((resource.data.window.year() != request.time.year()
+          || resource.data.window.month() != request.time.month()
+          || resource.data.window.day() != request.time.day())
+          && request.resource.data.count == 1)
+      );
+      allow delete: if false;
     }
 
     // ---------- Publicaciones: muro, foro y biblioteca ----------

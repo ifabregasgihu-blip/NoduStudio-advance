@@ -13,7 +13,7 @@ export function crearFalso() {
   const emitir = () => cbs.forEach(cb => cb(quien()));
 
   /* ---- copia de servidor/firestore.rules ---- */
-  function puede(op, path, antes, despues, existeDespues, grupo) {
+  function puede(op, path, antes, despues, existeDespues, grupo, getAfter = p => store.get(p)) {
     const s = seg(path), a = auth, ver = !!(a && a.verified && !store.has('bans/' + a.uid)), yo = a && a.uid, admin = !!(a && a.admin), g = p => store.get(p);
     const nombre = () => g('profiles/' + yo)?.name, dueno = () => g(s[0] + '/' + s[1])?.uid, texto = (v, m) => typeof v === 'string' && v.length <= m, limpio = (v, m) => texto(v, m) && !/[<>&"']/.test(v);
     const solo = (o, l) => Object.keys(o).every(k => l.includes(k)), todos = (o, l) => l.every(k => k in o);
@@ -23,9 +23,19 @@ export function crearFalso() {
     if (s[0] === 'bans') { if (op === 'get') return !!a && (s[1] === yo || admin); if (op === 'list') return admin; return admin && (op === 'delete' || (solo(despues, ['reason', 'ts', 'by']) && texto(despues.reason, 200))); }
     if (s[0] === 'feedback') {
       if (op === 'create') { const t = despues.tec, okT = t === undefined || (t && typeof t === 'object' && solo(t, ['v', 'ua', 'vp', 'idioma', 'ruta', 'modo', 'standalone', 'online']) && ['v', 'idioma', 'modo', 'vp'].every(k => !(k in t) || texto(t[k], 20)) && (!('ua' in t) || texto(t.ua, 250)) && (!('ruta' in t) || texto(t.ruta, 100)) && ['standalone', 'online'].every(k => !(k in t) || typeof t[k] === 'boolean'));
-        return ver && solo(despues, ['uid', 'name', 'tipo', 'texto', 'ts', 'estado', 'tec', 'correo']) && todos(despues, ['uid', 'tipo', 'texto', 'ts', 'estado']) && despues.uid === yo && ['bug', 'idea', 'otro'].includes(despues.tipo) && typeof despues.texto === 'string' && despues.texto.length > 0 && despues.texto.length <= 1500 && despues.estado === 'nuevo' && typeof despues.ts === 'number' && (!('name' in despues) || texto(despues.name, 60)) && (!('correo' in despues) || texto(despues.correo, 120)) && okT; }
+        const limite = getAfter('feedback_limits/' + yo);
+        return ver && solo(despues, ['uid', 'name', 'tipo', 'texto', 'ts', 'estado', 'tec', 'correo']) && todos(despues, ['uid', 'tipo', 'texto', 'ts', 'estado']) && despues.uid === yo && ['bug', 'idea', 'otro'].includes(despues.tipo) && typeof despues.texto === 'string' && despues.texto.length > 0 && despues.texto.length <= 1500 && despues.estado === 'nuevo' && typeof despues.ts === 'number' && (!('name' in despues) || texto(despues.name, 60)) && (!('correo' in despues) || texto(despues.correo, 120)) && okT && limite?.lastId === s[1] && limite.count >= 1 && limite.count <= 5; }
       if (op === 'update') return admin && Object.keys({ ...antes, ...despues }).every(k => k === 'estado' || JSON.stringify(antes[k]) === JSON.stringify(despues[k])) && ['nuevo', 'visto', 'resuelto'].includes(despues.estado);
       return admin && ['get', 'list', 'delete'].includes(op);
+    }
+    if (s[0] === 'feedback_limits') {
+      if (op === 'get') return !!a && s[1] === yo;
+      if (op !== 'create' && op !== 'update') return false;
+      const feedback = getAfter('feedback/' + despues.lastId), sameDay = antes && new Date(antes.window).toISOString().slice(0, 10) === new Date(despues.window).toISOString().slice(0, 10);
+      const shape = ver && s[1] === yo && solo(despues, ['window', 'count', 'lastId']) && todos(despues, ['window', 'count', 'lastId'])
+        && typeof despues.window === 'number' && typeof despues.count === 'number' && despues.count >= 1 && despues.count <= 5
+        && typeof despues.lastId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(despues.lastId) && feedback?.uid === yo;
+      return shape && (op === 'create' ? despues.count === 1 : (sameDay ? antes.count < 5 && despues.count === antes.count + 1 : despues.count === 1));
     }
     if (s[0] === 'reports') return op === 'create' ? ver && despues.uid === yo && texto(despues.reason, 300) : admin && ['get', 'list', 'delete'].includes(op);
     if (!COM.includes(s[0])) return grupo ? false : false;
@@ -55,19 +65,29 @@ export function crearFalso() {
   const aplica = (v, d) => { const o = { ...(v || {}) }; for (const [k, x] of Object.entries(d)) o[k] = x && x.__inc !== undefined ? (o[k] || 0) + x.__inc : x; return o; };
   async function lote(ops) {
     const fin = new Map(store); for (const o of ops) { const a = fin.get(o.path); if (o.t === 'delete') fin.delete(o.path); else if (o.t === 'update') { if (!a) throw Object.assign(new Error('not-found'), { code: 'not-found' }); fin.set(o.path, aplica(a, o.d)); } else fin.set(o.path, o.merge ? aplica(a, o.d) : aplica({}, o.d)); }
-    const existe = p => fin.has(p);
+    const existe = p => fin.has(p), getAfter = p => fin.get(p);
     for (const o of ops) { const antes = store.get(o.path), despues = fin.get(o.path), op = o.t === 'delete' ? 'delete' : antes ? 'update' : 'create';
-      if (!puede(op, o.path, clon(antes), clon(despues), existe)) throw err(); }
+      if (!puede(op, o.path, clon(antes), clon(despues), existe, false, getAfter)) throw err(); }
     fin.forEach((v, k) => store.set(k, clon(v))); [...store.keys()].filter(k => !fin.has(k)).forEach(k => store.delete(k));
   }
   const snap = (path, d) => ({ id: path.split('/').at(-1), ref: { path }, exists: () => d !== undefined, data: () => clon(d) });
   const f = {
     doc: (a, ...s) => (a && a.col && !s.length ? ref(a.path, nuevoId()) : ref(...s)), collection: (db, ...s) => ({ path: s.join('/'), col: true }), collectionGroup: (db, name) => ({ grupo: name }),
+    serverTimestamp: () => Date.now(),
     increment: v => ({ __inc: v }), where: (c, op, v) => ({ t: 'w', c, op, v }), orderBy: (c, dir = 'asc') => ({ t: 'o', c, dir }), limit: v => ({ t: 'l', v }), startAfter: s => ({ t: 's', s }),
     query: (base, ...cs) => ({ base, cs }),
     setDoc: (r, d, o) => lote([{ t: 'set', path: r.path, d, merge: !!o?.merge }]), updateDoc: (r, d) => lote([{ t: 'update', path: r.path, d }]), deleteDoc: r => lote([{ t: 'delete', path: r.path }]),
     addDoc: async (c, d) => { const r = ref(c.path, nuevoId()); await lote([{ t: 'set', path: r.path, d }]); return r; },
     writeBatch: () => { const ops = []; return { set: (r, d, o) => ops.push({ t: 'set', path: r.path, d, merge: !!o?.merge }), update: (r, d) => ops.push({ t: 'update', path: r.path, d }), delete: r => ops.push({ t: 'delete', path: r.path }), commit: () => lote(ops) }; },
+    runTransaction: async (_db, fn) => {
+      const ops = [], tx = {
+        get: async r => f.getDoc(r),
+        set: (r, d, o) => ops.push({ t: 'set', path: r.path, d, merge: !!o?.merge })
+      };
+      const result = await fn(tx);
+      if (ops.length) await lote(ops);
+      return result;
+    },
     getDoc: async r => { if (!puede('get', r.path, store.get(r.path), store.get(r.path), p => store.has(p))) throw err(); return snap(r.path, store.get(r.path)); },
     getDocs: async q => {
       const base = q.base || q, cs = q.cs || []; let docs;

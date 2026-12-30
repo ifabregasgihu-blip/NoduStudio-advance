@@ -1068,5 +1068,17 @@ export default {
  "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "“已保存”状态不会覆盖同一文档的更新修改。",
  "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "超过20万字符的文档不再处理高亮、行号和缩略图。",
  "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "文件打开操作按世代保存和验证，以避免乱序结果。",
- "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自动保存会先比较持久化文本，再将文档标记为已保存。"
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自动保存会先比较持久化文本，再将文档标记为已保存。",
+ "Los módulos se importan en paralelo y conservan el orden de inicialización definido por dependencias.": "模块并行导入，同时保留依赖关系定义的初始化顺序。",
+ "Un timeout aborta la señal del módulo y evita registrar sus API y rutas cuando termina tarde.": "超时会中止模块信号，并阻止迟到的模块注册 API 和路由。",
+ "Si IndexedDB responde después del fallback, se cierra y la sesión permanece en memoria.": "如果 IndexedDB 在回退后才响应，它将关闭，当前会话继续使用内存。",
+ "El límite de tamaño en Firestore mide el documento serializado en UTF-8 con margen de seguridad.": "Firestore 大小限制按 UTF-8 序列化文档的字节数计算，并留有安全余量。",
+ "La cuota de comentarios se aplica en reglas de Firestore y exige guardar contador y comentario en una sola transacción.": "Firestore 规则强制执行评论配额，并要求在同一事务中写入计数器和评论。",
+ "El smoke test consulta las versiones publicadas desde sus módulos, sin duplicar números.": "冒烟测试从模块读取已发布版本，不再重复硬编码版本号。",
+ "NoduStudio IDE 1.1.9 Beta endurece el arranque, la persistencia local y los límites de documentos en Firestore.": "NoduStudio IDE 1.1.9 Beta 加强了启动、本地持久化和 Firestore 文档限制。",
+ "La cuota diaria de comentarios se valida en Firestore y no depende del contador local del navegador.": "每日评论配额由 Firestore 验证，不依赖浏览器本地计数器。",
+ "El watchdog de inicio ya no compite con el timeout de inicialización de módulos.": "启动 watchdog 不再与模块初始化超时冲突。",
+ "Una respuesta tardía de IndexedDB no cambia el almacén local elegido para la sesión.": "IndexedDB 延迟响应不会更改当前会话选定的本地存储。",
+ "Firestore rechaza documentos de texto que superan el límite conservador de bytes UTF-8.": "Firestore 会拒绝超过保守 UTF-8 字节上限的文本文档。",
+ "Las reglas de Firestore limitan a cinco comentarios diarios mediante una transacción atómica.": "Firestore 规则通过原子事务将评论限制为每天五条。"
 };

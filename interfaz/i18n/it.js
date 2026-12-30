@@ -1068,5 +1068,17 @@ export default {
  "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "Lo stato Salvato non sostituisce le modifiche più nuove dello stesso documento.",
  "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "Evidenziazione, numeri di riga e minimappa smettono di elaborare file oltre 200.000 caratteri.",
  "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "Le aperture file sono salvate e validate per generazione per evitare risultati fuori ordine.",
- "El autosave compara el texto persistido antes de marcar el documento como guardado.": "Il salvataggio automatico confronta il testo persistente prima di marcare il documento come salvato."
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "Il salvataggio automatico confronta il testo persistente prima di marcare il documento come salvato.",
+ "Los módulos se importan en paralelo y conservan el orden de inicialización definido por dependencias.": "I moduli vengono importati in parallelo mantenendo l’ordine di inizializzazione definito dalle dipendenze.",
+ "Un timeout aborta la señal del módulo y evita registrar sus API y rutas cuando termina tarde.": "Il timeout annulla il segnale del modulo e impedisce la registrazione tardiva di API e percorsi.",
+ "Si IndexedDB responde después del fallback, se cierra y la sesión permanece en memoria.": "Se IndexedDB risponde dopo il fallback, viene chiuso e la sessione resta in memoria.",
+ "El límite de tamaño en Firestore mide el documento serializado en UTF-8 con margen de seguridad.": "Il limite di dimensione Firestore misura il documento serializzato UTF-8 con un margine di sicurezza.",
+ "La cuota de comentarios se aplica en reglas de Firestore y exige guardar contador y comentario en una sola transacción.": "Le regole Firestore applicano il limite dei commenti e richiedono di salvare contatore e commento in un’unica transazione.",
+ "El smoke test consulta las versiones publicadas desde sus módulos, sin duplicar números.": "Lo smoke test legge le versioni pubblicate dai moduli senza duplicare i numeri.",
+ "NoduStudio IDE 1.1.9 Beta endurece el arranque, la persistencia local y los límites de documentos en Firestore.": "NoduStudio IDE 1.1.9 Beta rafforza avvio, persistenza locale e limiti dei documenti Firestore.",
+ "La cuota diaria de comentarios se valida en Firestore y no depende del contador local del navegador.": "Il limite giornaliero dei commenti è verificato da Firestore e non dipende dal contatore locale del browser.",
+ "El watchdog de inicio ya no compite con el timeout de inicialización de módulos.": "Il watchdog di avvio non è più in conflitto con i timeout di inizializzazione dei moduli.",
+ "Una respuesta tardía de IndexedDB no cambia el almacén local elegido para la sesión.": "Una risposta tardiva di IndexedDB non cambia più l’archivio locale scelto per la sessione.",
+ "Firestore rechaza documentos de texto que superan el límite conservador de bytes UTF-8.": "Firestore rifiuta documenti di testo che superano il limite prudenziale di byte UTF-8.",
+ "Las reglas de Firestore limitan a cinco comentarios diarios mediante una transacción atómica.": "Le regole Firestore limitano i commenti a cinque al giorno tramite una transazione atomica."
 };

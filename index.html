@@ -38,7 +38,7 @@ try{var d=document.documentElement,t=localStorage.getItem('gms_tema');if(t)d.dat
   if (location.protocol === 'file:') fallo('Has abierto el archivo directamente (file://). Los módulos de JavaScript solo funcionan desde un servidor.',
     'Solución: publícala en Netlify o GitHub Pages, o ejecuta  npx serve  /  python3 -m http.server  dentro de la carpeta y abre http://localhost:8000');
   addEventListener('error', function (e) { fallo('No se pudo cargar un archivo o hay un error de JavaScript: ' + (e.message || (e.target && (e.target.src || e.target.href)) || ''), 'Abre la consola (F12) para ver el detalle.'); }, true);
-  setTimeout(function () { fallo('Tarda demasiado en arrancar.', 'Abre la consola (F12): suele ser un archivo que no se encuentra o un error de JavaScript.'); }, 7000);
+  setTimeout(function () { fallo('El arranque sigue en curso.', 'Si no termina, abre la consola (F12) para revisar los errores de carga.'); }, 9000);
 })();
 </script>
 <script type="module" src="main.js"></script>

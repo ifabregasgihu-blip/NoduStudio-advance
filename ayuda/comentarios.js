@@ -5,7 +5,7 @@
  *   información técnica (versión, navegador, tamaño de pantalla, idioma, pantalla actual, modo, instalada o no, conexión) y su correo.
  * Los comentarios van a la colección "feedback" de Firestore: los crea cualquier cuenta con correo verificado y no suspendida;
  *   solo un administrador los lee, cambia su estado (nuevo · visto · resuelto) y los borra (pestaña «Comentarios» del panel de moderación).
- * Límite de 5 por día y dispositivo (en el cliente; contra abusos serios haría falta App Check o una Cloud Function).
+ * El límite diario se valida con una transacción atómica y reglas de Firestore; el contador local no es autoridad.
  * ⚠ Lo que se guarda está descrito en la política de privacidad (cuenta/legal.js): si cambias lo que se recoge, actualiza ese texto.
  * API (app.use('comentarios')): enviar({tipo,texto},{tec,correo})      Funciones puras: validar(form) tecnico(entorno)
  */
@@ -28,11 +28,21 @@ export default {
     async function enviar(form, { tec = true, correo = false } = {}) {
       const v = validar(form); if (v.error) return { error: v.error };
       const u = yo(); if (!u) throw Object.assign(new Error('login'), { code: 'login' }); if (!u.verificado) throw Object.assign(new Error('verificar'), { code: 'verificar' });
-      const dia = new Date().toISOString().slice(0, 10), reg = await datos.kvGet('feedback_dia', {}), n = reg.dia === dia ? reg.n : 0;
-      if (n >= LIMITE_DIA) return { error: 'Has enviado muchos comentarios hoy. Inténtalo mañana' };
       const { f, db } = await datos.firebase(), doc = { uid: u.uid, tipo: v.tipo, texto: v.texto, ts: Date.now(), estado: 'nuevo' };
       if (u.nombre) doc.name = String(u.nombre).slice(0, 60); if (tec) doc.tec = tecnico(entorno()); if (correo && u.email) doc.correo = String(u.email).slice(0, 120);
-      await f.addDoc(f.collection(db, 'feedback'), doc); await datos.kvSet('feedback_dia', { dia, n: n + 1 }); return { ok: true };
+      const feedbackRef = f.doc(f.collection(db, 'feedback')), limitRef = f.doc(db, 'feedback_limits', u.uid);
+      const permitido = await f.runTransaction(db, async tx => {
+        const snap = await tx.get(limitRef), limite = snap.exists() ? snap.data() : null;
+        const ventana = limite?.window, ms = typeof ventana?.toDate === 'function' ? ventana.toDate().getTime()
+          : typeof ventana === 'number' ? ventana : Number.isFinite(ventana?.seconds) ? ventana.seconds * 1000 : NaN;
+        const dia = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : '';
+        const hoy = new Date().toISOString().slice(0, 10), n = dia === hoy ? limite.count : 0;
+        if (n >= LIMITE_DIA) return false;
+        tx.set(feedbackRef, doc);
+        tx.set(limitRef, { window: f.serverTimestamp(), count: n + 1, lastId: feedbackRef.id });
+        return true;
+      });
+      return permitido ? { ok: true } : { error: 'Has enviado muchos comentarios hoy. Inténtalo mañana' };
     }
     function pantalla(el) {
       const u = yo(), ui = app.has('ui') ? app.use('ui') : null;

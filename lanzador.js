@@ -5,11 +5,12 @@ import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 
-export const LAUNCHER_VERSION = '1.0.10 Beta';
+export const LAUNCHER_VERSION = '1.0.11 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
-    'NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.',
+    'NoduStudio IDE 1.1.9 Beta endurece el arranque, la persistencia local y los límites de documentos en Firestore.',
+    'La cuota diaria de comentarios se valida en Firestore y no depende del contador local del navegador.',
     'Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.',
     'Las pestañas del IDE tienen navegación completa por teclado y estado accesible.',
     'NoduStudio Labs debuta con análisis web, vista previa aislada y publicación explícita a Netlify o GitHub Pages.',

@@ -1068,5 +1068,17 @@ export default {
  "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "保存済み状態が同じ文書の新しい変更を置き換えません。",
  "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "強調表示、行番号、ミニマップは20万文字を超える文書を処理しません。",
  "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "ファイルを開く処理は世代ごとに保存・検証され、処理順のずれを防ぎます。",
- "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自動保存は保存済みテキストを比較してから文書を保存済みにします。"
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自動保存は保存済みテキストを比較してから文書を保存済みにします。",
+ "Los módulos se importan en paralelo y conservan el orden de inicialización definido por dependencias.": "モジュールは並列で読み込まれますが、依存関係で定義された初期化順序を維持します。",
+ "Un timeout aborta la señal del módulo y evita registrar sus API y rutas cuando termina tarde.": "タイムアウト時にモジュールのシグナルを中止し、遅れて完了したAPIやルートの登録を防ぎます。",
+ "Si IndexedDB responde después del fallback, se cierra y la sesión permanece en memoria.": "フォールバック後にIndexedDBが応答した場合は閉じ、セッションはメモリ上に維持されます。",
+ "El límite de tamaño en Firestore mide el documento serializado en UTF-8 con margen de seguridad.": "Firestoreのサイズ制限は安全余裕を含むUTF-8シリアライズ済み文書のバイト数で測定します。",
+ "La cuota de comentarios se aplica en reglas de Firestore y exige guardar contador y comentario en una sola transacción.": "Firestoreルールでコメント数を制限し、カウンターとコメントを同一トランザクションで保存する必要があります。",
+ "El smoke test consulta las versiones publicadas desde sus módulos, sin duplicar números.": "スモークテストはバージョン番号を重複させず、各モジュールから公開バージョンを取得します。",
+ "NoduStudio IDE 1.1.9 Beta endurece el arranque, la persistencia local y los límites de documentos en Firestore.": "NoduStudio IDE 1.1.9 Betaでは起動、ローカル永続化、Firestore文書サイズ制限を強化しました。",
+ "La cuota diaria de comentarios se valida en Firestore y no depende del contador local del navegador.": "コメントの日次上限はFirestoreで検証され、ブラウザーのローカルカウンターに依存しません。",
+ "El watchdog de inicio ya no compite con el timeout de inicialización de módulos.": "起動監視とモジュール初期化のタイムアウトが競合しなくなりました。",
+ "Una respuesta tardía de IndexedDB no cambia el almacén local elegido para la sesión.": "IndexedDBの遅延応答によってセッション中のローカル保存先が切り替わることはありません。",
+ "Firestore rechaza documentos de texto que superan el límite conservador de bytes UTF-8.": "Firestoreは保守的なUTF-8バイト上限を超えるテキスト文書を拒否します。",
+ "Las reglas de Firestore limitan a cinco comentarios diarios mediante una transacción atómica.": "Firestoreルールはアトミックなトランザクションによりコメントを1日5件に制限します。"
 };

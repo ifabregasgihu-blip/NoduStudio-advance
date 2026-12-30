@@ -30,7 +30,87 @@ export const MODULES = [
 /** Módulos planificados que todavía NO existen (no se cargan, así no hay errores 404 en la consola). */
 export const PROXIMOS = [
 ];
-const INIT_MAX = 8000;   // ms: si un módulo tarda más en iniciarse, se sigue sin él (y se avisa) para no dejar la pantalla en "Cargando…"
+export const INIT_MAX = 8000;
+
+function scopeModuleApp(app, signal) {
+  const subscriptions = new Set(), routeChanges = new Map(), state = new Proxy(app.state, {
+    set(target, key, value) { return signal.aborted || Reflect.set(target, key, value); },
+    deleteProperty(target, key) { return signal.aborted || Reflect.deleteProperty(target, key); }
+  });
+  const bus = {
+    on(event, fn) {
+      if (signal.aborted) return () => {};
+      const off = app.bus.on(event, fn); subscriptions.add(off);
+      return () => { subscriptions.delete(off); off(); };
+    },
+    emit(event, data) { if (!signal.aborted) app.bus.emit(event, data); }
+  };
+  const routes = new Proxy(app.routes, {
+    get(target, key) {
+      if (key === 'set') return (name, fn) => {
+        if (signal.aborted) return routes;
+        if (!routeChanges.has(name)) routeChanges.set(name, { had: target.has(name), previous: target.get(name), current: fn });
+        else routeChanges.get(name).current = fn;
+        target.set(name, fn); return routes;
+      };
+      if (key === 'delete') return name => {
+        if (signal.aborted) return false;
+        if (!routeChanges.has(name)) routeChanges.set(name, { had: target.has(name), previous: target.get(name), current: undefined });
+        else routeChanges.get(name).current = undefined;
+        return target.delete(name);
+      };
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    }
+  });
+  const cleanup = () => {
+    for (const off of subscriptions) off();
+    subscriptions.clear();
+    for (const [name, change] of routeChanges) {
+      if (app.routes.get(name) !== change.current) continue;
+      if (change.had) app.routes.set(name, change.previous);
+      else app.routes.delete(name);
+    }
+    routeChanges.clear();
+  };
+  signal.addEventListener('abort', cleanup, { once: true });
+  const scoped = new Proxy(app, {
+    get(target, key) {
+      if (key === 'bus') return bus;
+      if (key === 'routes') return routes;
+      if (key === 'state') return state;
+      if (key === 'route') return (name, fn) => signal.aborted ? undefined : routes.set(name, fn);
+      if (['navigate', 'render', 'toast'].includes(key)) return (...args) => signal.aborted ? undefined : target[key](...args);
+      return Reflect.get(target, key, target);
+    }
+  });
+  return { app: scoped, commit: () => signal.removeEventListener('abort', cleanup) };
+}
+
+export async function initModule(def, app, timeoutMs = INIT_MAX) {
+  const controller = new AbortController();
+  const scope = scopeModuleApp(app, controller.signal);
+  let timer;
+  try {
+    const result = await Promise.race([
+      Promise.resolve().then(() => def.init(scope.app, { signal: controller.signal })),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const error = new Error(`"${def.name}" tardó más de ${timeoutMs / 1000} s en iniciarse`);
+          controller.abort(error);
+          reject(error);
+        }, timeoutMs);
+      })
+    ]);
+    scope.commit();
+    return result ?? {};
+  } catch (error) {
+    if (!controller.signal.aborted) controller.abort(error);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Bus de eventos mínimo. on() devuelve la función para darse de baja. */
 export function createBus() {
@@ -67,14 +147,14 @@ export function parseHash(h) {
   return { name, params: seg.map(decodeURIComponent), q: Object.fromEntries(new URLSearchParams(q)) };
 }
 
-export const VERSION = '1.1.8 Beta';
+export const VERSION = '1.1.9 Beta';
 export const CAMBIOS_VERSION = [
-  'Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.',
-  'Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.',
-  'Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.',
-  'La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.',
-  'Las pestañas admiten botones, estado seleccionado y navegación por teclado.',
-  'La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.'
+  'Los módulos se importan en paralelo y conservan el orden de inicialización definido por dependencias.',
+  'Un timeout aborta la señal del módulo y evita registrar sus API y rutas cuando termina tarde.',
+  'Si IndexedDB responde después del fallback, se cierra y la sesión permanece en memoria.',
+  'El límite de tamaño en Firestore mide el documento serializado en UTF-8 con margen de seguridad.',
+  'La cuota de comentarios se aplica en reglas de Firestore y exige guardar contador y comentario en una sola transacción.',
+  'El smoke test consulta las versiones publicadas desde sus módulos, sin duplicar números.'
 ];
 /** Nombre de la aplicación: se cambia AQUÍ (y en index.html/manifest.json, que no pueden leer este archivo; una prueba comprueba que coincidan). */
 export const APP = { nombre: 'NoduStudio Suite Launcher', lema: 'Centro de acceso y gestión del ecosistema NoduStudio Suite' };
@@ -93,15 +173,15 @@ export function createApp() {
       const el = typeof document !== 'undefined' && $('#toast'); if (!el) return console.info('[toast]', t);
       el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), ms);
     },
-    async load(list = MODULES) {
-      const defs = [];
-      for (const [n, url] of list) {
-        try { const m = await import(url); if (m.default?.name) defs.push(m.default); }
-        catch (e) { console.info(`[main] módulo "${n}" no disponible todavía (${e.message})`); }
-      }
+    async load(list = MODULES, initTimeoutMs = INIT_MAX) {
+      const loaded = await Promise.all(list.map(async ([n, url]) => {
+        try { const m = await import(url); return m.default?.name ? m.default : null; }
+        catch (e) { console.info(`[main] módulo "${n}" no disponible todavía (${e.message})`); return null; }
+      }));
+      const defs = loaded.filter(Boolean);
       for (const d of order(defs)) {
         try {
-          apis.set(d.name, (await Promise.race([d.init(app), new Promise((_, no) => setTimeout(() => no(new Error(`"${d.name}" tardó más de ${INIT_MAX / 1000} s en iniciarse`)), INIT_MAX))])) ?? {});
+          apis.set(d.name, await initModule(d, app, initTimeoutMs));
           for (const [r, fn] of Object.entries(d.routes || {})) routes.set(r, fn);
         } catch (e) { console.error(`[main] error iniciando "${d.name}"`, e); bus.emit('error', { modulo: d.name, error: e }); }
       }
@@ -143,7 +223,8 @@ export async function start(list = MODULES) {
     app.bus.on('error', e => console.error('[error]', e));
     await app.load(list);
     addEventListener('hashchange', () => app.render());
-    app.render(); globalThis.__arrancado = true; globalThis.__app = app;   // __app: para revisar desde la consola del navegador (F12)
+    globalThis.__arrancado = true; globalThis.__app = app;   // __app: para revisar desde la consola del navegador (F12)
+    app.render();
     return app;
   } catch (e) { console.error('[main] fallo de arranque', e); mostrarFallo(e); throw e; }
 }

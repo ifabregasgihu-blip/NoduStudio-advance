@@ -45,7 +45,11 @@ export const TABLERO_VERSION = {
     'El autosave compara el texto persistido antes de marcar el documento como guardado.',
     'El resaltado completo deja de ejecutarse en documentos mayores de 200.000 caracteres.',
     'El archivo activo, las pestañas y el árbol del proyecto se mantienen sincronizados al renombrar o mover carpetas.',
-    'Borrar una carpeta envía su contenido agrupado a la papelera y conserva las rutas al restaurarlo.'
+    'Borrar una carpeta envía su contenido agrupado a la papelera y conserva las rutas al restaurarlo.',
+    'El watchdog de inicio ya no compite con el timeout de inicialización de módulos.',
+    'Una respuesta tardía de IndexedDB no cambia el almacén local elegido para la sesión.',
+    'Firestore rechaza documentos de texto que superan el límite conservador de bytes UTF-8.',
+    'Las reglas de Firestore limitan a cinco comentarios diarios mediante una transacción atómica.'
   ],
   nuevo: [
     ...CAMBIOS_VERSION,

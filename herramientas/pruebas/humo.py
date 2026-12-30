@@ -1,6 +1,6 @@
 """Recorrido completo de la app en Chromium (móvil). Necesita: pip install playwright && playwright install chromium
 Uso:  (dentro de la carpeta del proyecto)  python3 -m http.server 8765 &   y luego   python3 herramientas/pruebas/humo.py"""
-import os, sys
+import os, sys, re
 from playwright.sync_api import sync_playwright
 B = os.environ.get('URL', 'http://127.0.0.1:8765/index.html'); fallos = 0
 def ok(c, m):
@@ -23,8 +23,10 @@ with sync_playwright() as p:
     ok('Política de privacidad' in pg.inner_text('.legal-cab h1') and '#/legal/privacidad' in pg.evaluate('location.hash') and pg.locator('.legal-cuerpo h2').count() == 9, 'la información legal se abre sin haber entrado')
     pg.click('.legal .chip >> text=Preguntas frecuentes'); W(300); pg.click('.legal details >> nth=0 >> summary'); W(200); ok(pg.locator('.legal details[open]').count() == 1, 'FAQ desplegable'); pg.click('.legal-cab a'); W(500); ok('Continuar con Google' in pg.inner_text('#view'), 'volver lleva al acceso')
     pg.click('text=Entrar sin cuenta'); W(600); ok(pg.is_visible('.suite-launcher') and pg.is_visible('.suite-sync') and 'Sincronizador local' in pg.inner_text('.suite-launcher'), 'entrar sin cuenta: abre el Launcher y sus herramientas')
-    ok(pg.locator('.suite-grid .suite-card').count() >= 4 and '1.0.9 Beta' in pg.inner_text('.suite-launcher'), 'Launcher: productos disponibles y versión visibles')
-    pg.click('.suite-header-link[href="#/novedades"]'); W(500); ok('Versiones y novedades' in pg.inner_text('#view') and '1.0.9 Beta' in pg.inner_text('#view'), 'Launcher: el enlace abre las notas de versión actuales')
+    launcher_version = pg.evaluate("async () => (await import('./lanzador.js')).LAUNCHER_VERSION")
+    suite_version = pg.evaluate('__app.version')
+    ok(re.fullmatch(r'\d+\.\d+\.\d+ (Beta|Alpha)', suite_version) is not None and pg.locator('.suite-grid .suite-card').count() >= 4 and launcher_version in pg.inner_text('.suite-launcher'), 'Suite y Launcher: versiones válidas desde sus fuentes centrales')
+    pg.click('.suite-header-link[href="#/novedades"]'); W(500); ok('Versiones y novedades' in pg.inner_text('#view') and launcher_version in pg.inner_text('#view'), 'Launcher: las notas muestran la versión actual desde la fuente central')
     pg.goto(B + '#/graphics'); W(800)
     ok('0.8.1 Alpha' in pg.inner_text('.graphics-header') and pg.is_visible('[data-stage]') and pg.locator('[data-layer-list] .graphics-layer').count() >= 1, 'Graphics: abre el lienzo y las capas con su versión')
     ok(pg.evaluate("(()=>{const canvas=document.querySelector('.graphics-workspace').getBoundingClientRect(),tools=document.querySelector('.graphics-tools').getBoundingClientRect(),bar=document.querySelector('.graphics-modebar'),r=bar.getBoundingClientRect();return canvas.top<tools.top&&bar.scrollWidth>bar.clientWidth&&r.width>0&&document.documentElement.scrollWidth<=innerWidth})()"), 'Graphics móvil: el lienzo precede las herramientas y los modos se desplazan sin overflow de página')

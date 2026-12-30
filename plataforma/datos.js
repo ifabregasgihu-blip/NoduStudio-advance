@@ -25,18 +25,40 @@ const FBC = { // Configuración PÚBLICA de Firebase (no es secreta: se protege 
   apiKey: 'AIzaSyC2Bavc1X5BKHoEOOY4EEMXkflS1jNxpWs', authDomain: 'compilador-a4ec1.firebaseapp.com', projectId: 'compilador-a4ec1',
   storageBucket: 'compilador-a4ec1.firebasestorage.app', messagingSenderId: '853625777261', appId: '1:853625777261:web:3026f49ce940a196f1a364'
 };
-const SDK = 'https://www.gstatic.com/firebasejs/13.0.0/', MAX_TEXT = 9e5, LOTE = 400; // Firestore: 1 MB por documento y 500 por lote
+const SDK = 'https://www.gstatic.com/firebasejs/13.0.0/', MAX_DOC_BYTES = 900_000, LOTE = 400;
+
+export function firestoreDocBytes(doc) {
+  const payload = { name: doc.name, text: doc.text, p: doc.p || '', ts: doc.ts };
+  return new TextEncoder().encode(JSON.stringify(payload)).length;
+}
+export function firestoreDocFits(doc) {
+  return firestoreDocBytes(doc) <= MAX_DOC_BYTES;
+}
 
 /* ---------- Almacén local: IndexedDB con respaldo en memoria (Safari privado, pruebas) ---------- */
-function makeLocal() {
+function makeLocal(timeoutMs = 3000) {
   let db = null; const mem = { kv: new Map(), docs: new Map() };
   const ready = new Promise(ok => {
+    let settled = false, timer;
+    const fallback = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ok();
+    };
     try {
       const q = indexedDB.open('godsuite', 1);
       q.onupgradeneeded = () => { q.result.createObjectStore('kv'); q.result.createObjectStore('docs', { keyPath: 'id' }); };
-      q.onsuccess = () => { db = q.result; ok(); }; q.onerror = q.onblocked = () => ok();
-      setTimeout(ok, 3000);                                              // si el navegador no responde, se trabaja en memoria
-    } catch (e) { ok(); }
+      q.onsuccess = () => {
+        if (settled) { q.result.close?.(); return; }
+        settled = true;
+        clearTimeout(timer);
+        db = q.result;
+        ok();
+      };
+      q.onerror = q.onblocked = fallback;
+      timer = setTimeout(fallback, timeoutMs);
+    } catch (e) { fallback(); }
   });
   const tx = (s, m, f) => new Promise((ok, ko) => { const t = db.transaction(s, m), r = f(t.objectStore(s)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ko(t.error); });
   return {
@@ -97,7 +119,7 @@ export default {
       await ready; const motivo = puede(); if (motivo) return { ok: false, motivo };
       const sucios = (await local.all('docs')).filter(d => d.dirty), saltados = [], F = await firebase(), { f, db } = F; let n = 0;
       for (let i = 0; i < sucios.length; i += LOTE) {
-        const trozo = sucios.slice(i, i + LOTE).filter(d => d.deleted || (d.text || '').length <= MAX_TEXT || (saltados.push(d.id), false)), b = f.writeBatch(db);
+        const trozo = sucios.slice(i, i + LOTE).filter(d => d.deleted || firestoreDocFits(d) || (saltados.push(d.id), false)), b = f.writeBatch(db);
         for (const d of trozo) b.set(f.doc(db, 'users', user.uid, 'docs', String(d.id)), d.deleted ? { deleted: true, ts: d.ts } : { name: d.name, text: d.text, p: d.p || '', ts: d.ts });
         if (trozo.length) await b.commit();
         for (const d of trozo) { if (d.deleted) await local.del('docs', d.id); else await local.put('docs', { ...d, dirty: false, synced: d.ts }); n++; }
@@ -152,6 +174,6 @@ export default {
       addEventListener('online', () => bus.emit('datos:online', true)); addEventListener('offline', () => bus.emit('datos:online', false));
       navigator.storage?.persist?.();                                       // pide que el navegador no borre los datos
     }
-    return { save, saveSoon, get, list, remove, pendientes, setting, setSetting, kvGet, kvSet, kvDel, localOnly, firebase, push, pull, sync, status, estimate, _test: { setFirebase: s => { fbStub = s; }, putRaw: d => local.put('docs', d) } };
+    return { save, saveSoon, get, list, remove, pendientes, setting, setSetting, kvGet, kvSet, kvDel, localOnly, firebase, push, pull, sync, status, estimate, _test: { setFirebase: s => { fbStub = s; }, putRaw: d => local.put('docs', d), makeLocal, firestoreDocBytes, firestoreDocFits } };
   }
 };
