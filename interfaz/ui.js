@@ -41,6 +41,9 @@ export const itemsMisCosas = (modo, admin = false) => [
 ];
 export const TABLERO_VERSION = {
   corregido: [
+    'Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.',
+    'El autosave compara el texto persistido antes de marcar el documento como guardado.',
+    'El resaltado completo deja de ejecutarse en documentos mayores de 200.000 caracteres.',
     'El archivo activo, las pestañas y el árbol del proyecto se mantienen sincronizados al renombrar o mover carpetas.',
     'Borrar una carpeta envía su contenido agrupado a la papelera y conserva las rutas al restaurarlo.'
   ],

@@ -1054,5 +1054,19 @@ export default {
  "Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.": "Accesso, navigazione e finestre di dialogo sono più chiari e coerenti in tutta la Suite.",
  "Cuenta creada, pero no se pudo enviar el correo de verificación. Puedes volver a solicitarlo desde tu perfil.": "L’account è stato creato, ma non è stato possibile inviare l’e-mail di verifica. Puoi richiederla di nuovo dal profilo.",
  "Escribe ELIMINAR o DELETE para confirmar.": "Scrivi ELIMINAR o DELETE per confermare.",
- "Elige un archivo para consultar o guardar sus versiones.": "Scegli un file per consultare o salvare le sue versioni."
+ "Elige un archivo para consultar o guardar sus versiones.": "Scegli un file per consultare o salvare le sue versioni.",
+ "Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.": "Le aperture dei file sono serializzate e scartano i risultati obsoleti.",
+ "Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.": "Le modifiche in sospeso vengono salvate prima del cambio documento e conservate se un’operazione arriva fuori ordine.",
+ "Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.": "I file oltre 200.000 caratteri usano testo semplice senza evidenziazione, numeri di riga o minimappa.",
+ "La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.": "La ricerca globale mantiene un indice leggero per parole e righe nelle query letterali.",
+ "Las pestañas admiten botones, estado seleccionado y navegación por teclado.": "Le schede sono pulsanti accessibili con stato selezionato e navigazione da tastiera.",
+ "La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.": "Ricerca, coordinamento documenti e navigazione schede sono separati in moduli indipendenti.",
+ "NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.": "NoduStudio IDE 1.1.8 Beta aggiunge salvataggio sicuro al cambio documento e ricerca globale indicizzata.",
+ "Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.": "I file grandi passano a testo semplice per ridurre il costo di modifica.",
+ "Las pestañas del IDE tienen navegación completa por teclado y estado accesible.": "Le schede IDE offrono navigazione completa da tastiera e stato accessibile.",
+ "Se evita que una apertura antigua de archivo termine después de una selección más reciente.": "Una apertura obsoleta non può terminare dopo una selezione più recente.",
+ "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "Lo stato Salvato non sostituisce le modifiche più nuove dello stesso documento.",
+ "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "Evidenziazione, numeri di riga e minimappa smettono di elaborare file oltre 200.000 caratteri.",
+ "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "Le aperture file sono salvate e validate per generazione per evitare risultati fuori ordine.",
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "Il salvataggio automatico confronta il testo persistente prima di marcare il documento come salvato."
 };

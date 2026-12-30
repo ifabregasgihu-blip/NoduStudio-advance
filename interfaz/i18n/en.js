@@ -1054,5 +1054,19 @@ export default {
  "Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.": "Access, navigation and dialogs now follow clearer, more consistent flows across the Suite.",
  "Cuenta creada, pero no se pudo enviar el correo de verificación. Puedes volver a solicitarlo desde tu perfil.": "Your account was created, but the verification email could not be sent. You can request it again from your profile.",
  "Escribe ELIMINAR o DELETE para confirmar.": "Type ELIMINAR or DELETE to confirm.",
- "Elige un archivo para consultar o guardar sus versiones.": "Choose a file to view or save its versions."
+ "Elige un archivo para consultar o guardar sus versiones.": "Choose a file to view or save its versions.",
+ "Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.": "File openings are serialized and discard obsolete results.",
+ "Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.": "Pending changes are saved before switching documents and preserved if an operation arrives out of order.",
+ "Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.": "Files larger than 200,000 characters use plain-text editing without highlighting, line numbers or minimap.",
+ "La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.": "Global search keeps a lightweight word-and-line index for literal queries.",
+ "Las pestañas admiten botones, estado seleccionado y navegación por teclado.": "Tabs use buttons, expose selection state and support keyboard navigation.",
+ "La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.": "Search, document coordination and tab navigation are separated into independent modules.",
+ "NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.": "NoduStudio IDE 1.1.8 Beta adds safe document switching and indexed global search.",
+ "Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.": "Large files switch to plain text to reduce editing cost.",
+ "Las pestañas del IDE tienen navegación completa por teclado y estado accesible.": "IDE tabs have full keyboard navigation and accessible selection state.",
+ "Se evita que una apertura antigua de archivo termine después de una selección más reciente.": "An old file-opening operation can no longer finish after a newer selection.",
+ "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "The Saved status no longer replaces knowledge of newer changes in the same document.",
+ "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "Highlighting, line numbers and minimap stop processing documents above 200,000 characters.",
+ "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "File openings are saved and generation-checked to avoid out-of-order results.",
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "Autosave compares the persisted text before marking the document as saved."
 };

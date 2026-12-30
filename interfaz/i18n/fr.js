@@ -1054,5 +1054,19 @@ export default {
  "Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.": "Les parcours d’accès, de navigation et de dialogue sont plus clairs et cohérents dans toute la Suite.",
  "Cuenta creada, pero no se pudo enviar el correo de verificación. Puedes volver a solicitarlo desde tu perfil.": "Votre compte a été créé, mais l’e-mail de vérification n’a pas pu être envoyé. Vous pouvez le demander à nouveau depuis votre profil.",
  "Escribe ELIMINAR o DELETE para confirmar.": "Saisissez ELIMINAR ou DELETE pour confirmer.",
- "Elige un archivo para consultar o guardar sus versiones.": "Choisissez un fichier pour consulter ou enregistrer ses versions."
+ "Elige un archivo para consultar o guardar sus versiones.": "Choisissez un fichier pour consulter ou enregistrer ses versions.",
+ "Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.": "Les ouvertures de fichier sont sérialisées et écartent les résultats obsolètes.",
+ "Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.": "Les modifications en attente sont enregistrées avant le changement de document et conservées si une opération arrive hors ordre.",
+ "Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.": "Les fichiers de plus de 200 000 caractères utilisent l’édition en texte brut sans coloration, numéros de ligne ni minimap.",
+ "La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.": "La recherche globale conserve un index léger de mots et de lignes pour les requêtes littérales.",
+ "Las pestañas admiten botones, estado seleccionado y navegación por teclado.": "Les onglets utilisent des boutons, exposent leur état sélectionné et prennent en charge le clavier.",
+ "La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.": "La recherche, la coordination des documents et la navigation des onglets sont séparées en modules indépendants.",
+ "NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.": "NoduStudio IDE 1.1.8 Beta ajoute une sauvegarde sûre lors du changement de document et une recherche globale indexée.",
+ "Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.": "Les grands fichiers passent en texte brut pour réduire le coût d’édition.",
+ "Las pestañas del IDE tienen navegación completa por teclado y estado accesible.": "Les onglets de l’IDE offrent une navigation clavier complète et un état accessible.",
+ "Se evita que una apertura antigua de archivo termine después de una selección más reciente.": "Une ancienne ouverture ne peut plus terminer après une sélection plus récente.",
+ "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "L’état Enregistré ne remplace plus la connaissance des changements plus récents du document.",
+ "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "La coloration, les numéros de ligne et la minimap cessent de traiter les documents dépassant 200 000 caractères.",
+ "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "Les ouvertures de fichiers sont enregistrées et validées par génération pour éviter les résultats hors ordre.",
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "La sauvegarde automatique compare le texte persistant avant de marquer le document comme enregistré."
 };

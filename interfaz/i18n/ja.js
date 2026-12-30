@@ -1054,5 +1054,19 @@ export default {
  "Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.": "Suite 全体のログイン、ナビゲーション、ダイアログの流れをわかりやすく一貫させました。",
  "Cuenta creada, pero no se pudo enviar el correo de verificación. Puedes volver a solicitarlo desde tu perfil.": "アカウントを作成しましたが、確認メールを送信できませんでした。プロフィールから再送できます。",
  "Escribe ELIMINAR o DELETE para confirmar.": "確認するには ELIMINAR または DELETE と入力してください。",
- "Elige un archivo para consultar o guardar sus versiones.": "バージョンを確認・保存するファイルを選択してください。"
+ "Elige un archivo para consultar o guardar sus versiones.": "バージョンを確認・保存するファイルを選択してください。",
+ "Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.": "ファイルを開く処理は直列化され、古い結果は破棄されます。",
+ "Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.": "保留中の変更は文書切り替え前に保存され、処理が前後しても保持されます。",
+ "Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.": "20万文字を超えるファイルは、強調表示、行番号、ミニマップなしのテキスト編集になります。",
+ "La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.": "グローバル検索は、リテラル検索用に軽量な単語・行インデックスを保持します。",
+ "Las pestañas admiten botones, estado seleccionado y navegación por teclado.": "タブはボタン化され、選択状態とキーボード操作をサポートします。",
+ "La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.": "検索、文書調整、タブ移動を独立モジュールに分離しました。",
+ "NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.": "NoduStudio IDE 1.1.8 Betaでは、文書切り替え時の安全な保存とインデックス検索を追加しました。",
+ "Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.": "大きなファイルは編集負荷を減らすためテキストモードに切り替わります。",
+ "Las pestañas del IDE tienen navegación completa por teclado y estado accesible.": "IDEタブは完全なキーボード移動とアクセシブルな選択状態を持ちます。",
+ "Se evita que una apertura antigua de archivo termine después de una selección más reciente.": "古いファイルを開く処理が、新しい選択より後に完了することを防ぎます。",
+ "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "保存済み状態が同じ文書の新しい変更を置き換えません。",
+ "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "強調表示、行番号、ミニマップは20万文字を超える文書を処理しません。",
+ "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "ファイルを開く処理は世代ごとに保存・検証され、処理順のずれを防ぎます。",
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自動保存は保存済みテキストを比較してから文書を保存済みにします。"
 };

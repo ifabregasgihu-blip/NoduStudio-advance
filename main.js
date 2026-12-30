@@ -67,14 +67,14 @@ export function parseHash(h) {
   return { name, params: seg.map(decodeURIComponent), q: Object.fromEntries(new URLSearchParams(q)) };
 }
 
-export const VERSION = '1.1.7 Beta';
+export const VERSION = '1.1.8 Beta';
 export const CAMBIOS_VERSION = [
-  'Planificador con hoja de ruta, changelog, timeline, notas y creador de pitch exportable a PDF.',
-  'Asistente de IA opcional con tus propias claves de OpenAI, Claude y Gemini.',
-  'El acceso abre el Launcher de inmediato; la navegación conserva el contexto y los diálogos devuelven el foco.',
-  'Se corrigen desbordamientos horizontales en móvil y se guía la selección cuando se abre el historial sin archivo.',
-  'Conserva el correo al alternar entre iniciar sesión y crear cuenta.',
-  'La versión actual y las novedades se consultan desde el acceso.'
+  'Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.',
+  'Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.',
+  'Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.',
+  'La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.',
+  'Las pestañas admiten botones, estado seleccionado y navegación por teclado.',
+  'La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.'
 ];
 /** Nombre de la aplicación: se cambia AQUÍ (y en index.html/manifest.json, que no pueden leer este archivo; una prueba comprueba que coincidan). */
 export const APP = { nombre: 'NoduStudio Suite Launcher', lema: 'Centro de acceso y gestión del ecosistema NoduStudio Suite' };

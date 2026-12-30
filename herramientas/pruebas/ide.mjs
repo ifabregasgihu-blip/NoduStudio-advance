@@ -1,6 +1,6 @@
 /** Pruebas de búsqueda, cambios de documento y navegación de pestañas. Uso: node herramientas/pruebas/ide.mjs */
 globalThis.__NO_AUTOSTART = 1; const root = new URL('../../', import.meta.url).pathname;
-const { normalizarIdArchivo } = await import(root + 'editor/ide.js'), { buscarEnTodos } = await import(root + 'editor/busqueda.js');
+const { normalizarIdArchivo } = await import(root + 'editor/ide.js'), { buscarEnTodos, crearIndiceBusqueda } = await import(root + 'editor/busqueda.js');
 const { crearCoordinadorAperturas } = await import(root + 'editor/documentos.js'), { siguienteIndicePestana } = await import(root + 'editor/pestanas.js');
 let ok = 0; const T = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1; } else ok++; };
 T(normalizarIdArchivo('42') === 42 && normalizarIdArchivo('uid-42') === 'uid-42' && normalizarIdArchivo(42) === 42, 'normaliza IDs numéricos del explorador y conserva los no numéricos');
@@ -11,6 +11,14 @@ T(buscarEnTodos(docs, /h1/gi).map(x => x.name + ':' + x.linea).join() === 'css/b
 T(buscarEnTodos(docs, /nada/gi).length === 0 && buscarEnTodos([], /x/g).length === 0 && buscarEnTodos(docs, /x/g).every(x => x.id !== 3 && x.id !== 4), 'sin resultados, sin archivos, archivos vacíos o sin texto');
 T(buscarEnTodos([{ id: 9, name: 'z', text: 'a\n'.repeat(500) }], /a/g, 200).length === 200, 'tope de resultados');
 T(buscarEnTodos([{ id: 9, name: 'z', text: 'x'.repeat(300) }], /x/g)[0].txt.length === 90 && buscarEnTodos(docs, /console\.log\(x\)/g).length === 1, 'recorta líneas largas a 90 caracteres y admite expresiones regulares');
+const indice = crearIndiceBusqueda();
+indice.reconstruir(docs);
+T(indice.buscar(docs, /let/gi).length === 2 && indice.buscar(docs, /console\.log/gi).length === 1, 'la búsqueda indexada conserva coincidencias y líneas');
+indice.actualizar({ id: 1, name: 'a.js', text: 'const nuevo = 1;' });
+T(indice.buscar([{ id: 1, name: 'a.js', text: 'const nuevo = 1;' }], /nuevo/gi).length === 1 && indice.buscar([{ id: 1, name: 'a.js', text: 'const nuevo = 1;' }], /let/gi).length === 0, 'el índice se actualiza y elimina coincidencias antiguas');
+const grandes = Array.from({ length: 300 }, (_, i) => ({ id: i, name: `archivo-${i}.txt`, text: `línea ${i}\ncontenido objetivo ${i}` }));
+const inicioBusqueda = Date.now();
+T(crearIndiceBusqueda().buscar(grandes, /objetivo/gi).length === 200 && Date.now() - inicioBusqueda < 1500, 'el índice puede buscar hasta el límite de 200 resultados en un proyecto sintético grande');
 let liberar, inicio; const espera = new Promise(resolve => { liberar = resolve; }), iniciada = new Promise(resolve => { inicio = resolve; }), coordinador = crearCoordinadorAperturas(), orden = [];
 const primera = coordinador.ejecutar(async vigente => { orden.push('primera'); inicio(); await espera; return vigente(); });
 await iniciada;

@@ -5,10 +5,13 @@ import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 
-export const LAUNCHER_VERSION = '1.0.9 Beta';
+export const LAUNCHER_VERSION = '1.0.10 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
+    'NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.',
+    'Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.',
+    'Las pestañas del IDE tienen navegación completa por teclado y estado accesible.',
     'NoduStudio Labs debuta con análisis web, vista previa aislada y publicación explícita a Netlify o GitHub Pages.',
     'En Sincronizador local, revisa los archivos pendientes agrupados por proyecto. Sincronizar todo requiere sesión, conexión y modo nube; Exportar todo (ZIP) descarga la biblioteca local sin subirla.',
     'Catálogo de productos y acceso integrado al IDE.',
@@ -22,6 +25,9 @@ const LAUNCHER_CHANGES = {
     'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.'
   ],
   fixed: [
+    'Se evita que una apertura antigua de archivo termine después de una selección más reciente.',
+    'Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.',
+    'El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.',
     'Si abres el historial sin seleccionar un archivo, puedes elegirlo desde una lista.',
     'El acceso rápido a Asistente IA abre NoduStudio AI.',
     'Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.'

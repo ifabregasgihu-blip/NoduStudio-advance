@@ -10,7 +10,7 @@
  * Depende de: datos, lenguajes.  Opcionales: archivos (nuevo/renombrar/borrar), ejecutar (vista previa), ui (menús y diálogos), movil, idiomas.
  */
 import { esc } from '../main.js';
-import { buscarEnTodos } from './busqueda.js';
+import { buscarEnTodos, crearIndiceBusqueda } from './busqueda.js';
 import { crearCoordinadorAperturas } from './documentos.js';
 import { crearMinimapa } from './minimapa.js';
 import { siguienteIndicePestana } from './pestanas.js';
@@ -40,6 +40,7 @@ export default {
 
     async function ide(el, ctx) {
       const aperturas = crearCoordinadorAperturas();
+      const indiceBusqueda = crearIndiceBusqueda();
       let activo = true, doc = null, lang = 'txt', abiertos = (datos.setting('ide_abiertos') || []).slice(), vivo = null, detach = null, rf, tpv, pendiente = false, revision = 0, mm = null;
       el.innerHTML = `<div class="ide"><div class="ide-bar"><div class="ide-tabs" role="tablist" aria-label="${esc(t('Archivos del proyecto'))}" aria-orientation="horizontal"></div><button class="ib" data-a="nuevo" aria-label="${esc(t('Nuevo archivo'))}">${ico('plus')}</button></div>
         <div class="ide-sub"><button class="ide-tool" data-a="archivos" aria-expanded="false">${ico('folder')}<span>${esc(t('Archivos'))}</span></button><span class="ide-estado"></span><span class="grow"></span>${app.has('ia') ? `<button class="ib" data-a="ia" aria-label="${esc(t('Asistente IA'))}" title="${esc(t('Preguntar al asistente sobre este archivo'))}">${ico('wand')}</button>` : ''}<button class="ib" data-a="insertar" aria-label="${esc(t('Insertar'))}">${ico('sym')}</button><button class="ib" data-a="buscar" aria-label="${esc(t('Buscar'))}">${ico('search')}</button><button class="ib" data-a="run" aria-label="${esc(t('Ejecutar'))}">${ico('play')}</button><button class="ib" data-a="mas" aria-label="${esc(t('Más'))}">${ico('dots')}</button></div>
@@ -124,7 +125,10 @@ export default {
       const reemplazar = () => { const re = rx(); if (!re) return; const s = ta.value.slice(ta.selectionStart, ta.selectionEnd); re.lastIndex = 0; const m = re.exec(s); if (s && m && m[0] === s) ins(f.x.checked ? s.replace(new RegExp(re.source, 'i'), f.r.value) : f.r.value); buscaSig(); };
       const todo = async () => { const re = rx(); if (!re) return; const n = (ta.value.match(re) || []).length; if (n) await snap('Antes de reemplazar'); if (n) setText(ta.value.replace(re, f.x.checked ? f.r.value : () => f.r.value)); f.n.textContent = n + ' ' + t('reemplazos'); };
       async function buscaTodos() {
-        const re = rx(); if (!re) return; const docs = (await datos.list()).map(d => (doc && d.id === doc.id ? { ...d, text: doc.text } : d)), r = buscarEnTodos(docs, re);
+        const re = rx(); if (!re) return;
+        const docs = (await datos.list()).map(d => (doc && d.id === doc.id ? { ...d, text: doc.text } : d));
+        indiceBusqueda.actualizar(doc ? { ...doc, text: ta.value } : { id: '__vacío__', name: '', text: '' });
+        const r = indiceBusqueda.buscar(docs, re);
         f.res.hidden = false; f.n.textContent = r.length ? `${r.length}${r.length >= 200 ? '+' : ''} ${t(r.length === 1 ? 'resultado' : 'resultados')}` : t('Sin resultados');
         f.res.innerHTML = r.map((x, i) => `<button class="f-it" data-i="${i}"><b>${esc(x.name)}</b><small>${x.linea + 1}</small><span>${esc(x.txt)}</span></button>`).join(''); f.res._r = r;
       }

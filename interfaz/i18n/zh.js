@@ -1054,5 +1054,19 @@ export default {
  "Flujos de acceso, navegación y diálogos más claros y coherentes en toda la Suite.": "整个 Suite 的登录、导航和对话框流程更加清晰一致。",
  "Cuenta creada, pero no se pudo enviar el correo de verificación. Puedes volver a solicitarlo desde tu perfil.": "账户已创建，但无法发送验证邮件。你可以在个人资料中重新请求发送。",
  "Escribe ELIMINAR o DELETE para confirmar.": "请输入 ELIMINAR 或 DELETE 以确认。",
- "Elige un archivo para consultar o guardar sus versiones.": "选择要查看或保存版本的文件。"
+ "Elige un archivo para consultar o guardar sus versiones.": "选择要查看或保存版本的文件。",
+ "Las aperturas de archivo quedan serializadas y descartan resultados obsoletos.": "文件打开操作会依序执行，并丢弃过期结果。",
+ "Los cambios pendientes se guardan antes de cambiar de documento y se conservan si una operación queda fuera de orden.": "切换文档前会保存待处理修改，即使操作乱序也会保留。",
+ "Los archivos mayores de 200.000 caracteres usan edición de texto plano sin resaltado, números de línea ni minimapa.": "超过20万字符的文件使用纯文本编辑，不进行高亮、行号或缩略图处理。",
+ "La búsqueda global mantiene un índice ligero por palabras y líneas para consultas literales.": "全局搜索为字面查询维护轻量的单词和行索引。",
+ "Las pestañas admiten botones, estado seleccionado y navegación por teclado.": "标签页使用可访问按钮，并支持选中状态和键盘导航。",
+ "La búsqueda, coordinación de documentos y navegación de pestañas quedaron separadas en módulos independientes.": "搜索、文档协调和标签页导航已拆分为独立模块。",
+ "NoduStudio IDE 1.1.8 Beta incorpora guardado seguro al cambiar documentos y búsqueda global indexada.": "NoduStudio IDE 1.1.8 Beta新增切换文档时的安全保存和索引全局搜索。",
+ "Los archivos grandes cambian a modo de texto plano para reducir el coste de edición.": "大文件切换为纯文本模式以降低编辑开销。",
+ "Las pestañas del IDE tienen navegación completa por teclado y estado accesible.": "IDE标签页支持完整键盘导航和可访问选中状态。",
+ "Se evita que una apertura antigua de archivo termine después de una selección más reciente.": "旧的文件打开操作不会在较新的选择之后完成。",
+ "Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.": "“已保存”状态不会覆盖同一文档的更新修改。",
+ "El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.": "超过20万字符的文档不再处理高亮、行号和缩略图。",
+ "Las aperturas de archivo se guardan y validan por generación para evitar resultados fuera de orden.": "文件打开操作按世代保存和验证，以避免乱序结果。",
+ "El autosave compara el texto persistido antes de marcar el documento como guardado.": "自动保存会先比较持久化文本，再将文档标记为已保存。"
 };
