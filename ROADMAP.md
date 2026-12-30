@@ -20,8 +20,8 @@
 ## Siguientes pasos
 
 1. Publicar y verificar las reglas actualizadas con Firebase Rules Emulator o el simulador oficial; el test local replica las reglas, pero no sustituye la validación del emulador.
-2. Incorporar las pruebas Node existentes a CI y ejecutar el smoke test Chromium en un job separado cuando sus herramientas estén disponibles.
-3. Medir arranque en frío/caliente y perfil de rendimiento de archivos grandes antes de cambiar la inicialización, el resaltado o la búsqueda.
+2. Mantener el job `tests` de Pages como bloqueo obligatorio; verifica auditoría, todos los tests Node y el smoke Chromium antes de subir el artefacto.
+3. Medir arranque en frío/caliente y perfil de rendimiento de archivos grandes antes de cambiar la inicialización, el resaltado o la búsqueda. La comprobación Chromium completa ya pasó en este entorno en móvil y escritorio.
 4. Mantener un inventario explícito de dependencias y efectos de init antes de considerar inicialización concurrente.
 5. Auditar los límites de almacenamiento, exportación y recuperación por producto (IDE, Graphics, Labs y AI) sin activar sincronización de datos locales por defecto.
 
