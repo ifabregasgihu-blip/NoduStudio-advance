@@ -1025,6 +1025,7 @@ export default {
  "No se pudo iniciar Fabric.js.": "无法启动 Fabric.js。",
  "El documento avanzado supera el límite de guardado local.": "高级文档超过本地保存上限。",
  "No se pudo guardar el documento avanzado.": "无法保存高级文档。",
+ "No se pudo cambiar de archivo": "无法切换文件",
  "Usa una imagen PNG, JPEG o WebP de hasta 15 MB.": "请使用不超过 15 MB 的 PNG、JPEG 或 WebP 图像。",
  "No se pudo cargar la imagen en Fabric.js.": "无法在 Fabric.js 中加载图像。",
  "Diseño Fabric añadido como una capa en Graphics.": "Fabric 设计已作为新图层添加到 Graphics。",

@@ -1025,6 +1025,7 @@ export default {
  "No se pudo iniciar Fabric.js.": "Could not start Fabric.js.",
  "El documento avanzado supera el límite de guardado local.": "The advanced document exceeds the local save limit.",
  "No se pudo guardar el documento avanzado.": "Could not save the advanced document.",
+ "No se pudo cambiar de archivo": "Could not switch files",
  "Usa una imagen PNG, JPEG o WebP de hasta 15 MB.": "Use a PNG, JPEG, or WebP image up to 15 MB.",
  "No se pudo cargar la imagen en Fabric.js.": "Could not load the image in Fabric.js.",
  "Diseño Fabric añadido como una capa en Graphics.": "Fabric design added as a layer in Graphics.",

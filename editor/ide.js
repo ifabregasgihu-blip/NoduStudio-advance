@@ -10,11 +10,11 @@
  * Depende de: datos, lenguajes.  Opcionales: archivos (nuevo/renombrar/borrar), ejecutar (vista previa), ui (menús y diálogos), movil, idiomas.
  */
 import { esc } from '../main.js';
+import { buscarEnTodos } from './busqueda.js';
+import { crearCoordinadorAperturas } from './documentos.js';
 import { crearMinimapa } from './minimapa.js';
-/** Busca en TODOS los archivos. docs: [{id,name,text}], re: RegExp. Devuelve [{id,name,linea,txt}] (máx. max). Pura: se prueba sin navegador. */
-export function buscarEnTodos(docs, re, max = 200) {
-  const r = []; for (const d of docs) { const L = String(d.text || '').split('\n'); for (let i = 0; i < L.length; i++) { re.lastIndex = 0; if (re.test(L[i])) { r.push({ id: d.id, name: d.name, linea: i, txt: L[i].trim().slice(0, 90) }); if (r.length >= max) return r; } } } return r;
-}
+import { siguienteIndicePestana } from './pestanas.js';
+export { buscarEnTodos } from './busqueda.js';
 const PAR = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
 export const normalizarIdArchivo = id => typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
 export default {
@@ -39,8 +39,9 @@ export default {
     const arch = () => (app.has('archivos') ? app.use('archivos') : null), ej = () => (app.has('ejecutar') ? app.use('ejecutar') : null), mv = () => (app.has('movil') ? app.use('movil') : null);
 
     async function ide(el, ctx) {
-      let activo = true, doc = null, lang = 'txt', abiertos = (datos.setting('ide_abiertos') || []).slice(), vivo = null, detach = null, rf, tpv, pendiente = false, mm = null;
-      el.innerHTML = `<div class="ide"><div class="ide-bar"><div class="ide-tabs" role="tablist"></div><button class="ib" data-a="nuevo" aria-label="${esc(t('Nuevo archivo'))}">${ico('plus')}</button></div>
+      const aperturas = crearCoordinadorAperturas();
+      let activo = true, doc = null, lang = 'txt', abiertos = (datos.setting('ide_abiertos') || []).slice(), vivo = null, detach = null, rf, tpv, pendiente = false, revision = 0, mm = null;
+      el.innerHTML = `<div class="ide"><div class="ide-bar"><div class="ide-tabs" role="tablist" aria-label="${esc(t('Archivos del proyecto'))}" aria-orientation="horizontal"></div><button class="ib" data-a="nuevo" aria-label="${esc(t('Nuevo archivo'))}">${ico('plus')}</button></div>
         <div class="ide-sub"><button class="ide-tool" data-a="archivos" aria-expanded="false">${ico('folder')}<span>${esc(t('Archivos'))}</span></button><span class="ide-estado"></span><span class="grow"></span>${app.has('ia') ? `<button class="ib" data-a="ia" aria-label="${esc(t('Asistente IA'))}" title="${esc(t('Preguntar al asistente sobre este archivo'))}">${ico('wand')}</button>` : ''}<button class="ib" data-a="insertar" aria-label="${esc(t('Insertar'))}">${ico('sym')}</button><button class="ib" data-a="buscar" aria-label="${esc(t('Buscar'))}">${ico('search')}</button><button class="ib" data-a="run" aria-label="${esc(t('Ejecutar'))}">${ico('play')}</button><button class="ib" data-a="mas" aria-label="${esc(t('Más'))}">${ico('dots')}</button></div>
         <div class="ide-find" hidden><input class="campo f-q" placeholder="${esc(t('Buscar'))}" aria-label="${esc(t('Buscar'))}"><input class="campo f-r" placeholder="${esc(t('Reemplazar por'))}" aria-label="${esc(t('Reemplazar por'))}">
           <label class="f-rx"><input type="checkbox" class="f-x"> ${esc(t('Expresión regular'))}</label><button class="btn" data-a="f-sig">${esc(t('Siguiente'))}</button><button class="btn" data-a="f-rep">${esc(t('Reemplazar'))}</button><button class="btn" data-a="f-todo">${esc(t('Todo'))}</button><button class="btn" data-a="f-todos">${esc(t('En todos los archivos'))}</button><button class="ib" data-a="f-x" aria-label="${esc(t('Cerrar'))}">${ico('x')}</button><span class="f-n"></span></div><div class="f-res" hidden></div>
@@ -49,7 +50,7 @@ export default {
           <div class="files-panel"><header class="files-head"><div><small>${esc(t('PROYECTO'))}</small><b>${esc(t('Archivos'))}</b></div><button class="ib" data-a="files-close" aria-label="${esc(t('Cerrar'))}">${ico('x')}</button></header>
             <div class="files-actions"><button class="files-action" data-a="files-new">${ico('plus')}<span>${esc(t('Nuevo archivo'))}</span></button><button class="files-action" data-a="files-new-folder">${ico('folder')}<span>${esc(t('Nueva carpeta'))}</span></button><button class="files-action" data-a="files-architecture">${ico('map')}<span>${esc(t('Arquitectura'))}</span></button></div>
             <div class="files-body"></div><footer class="files-foot"><span class="files-count"></span><a href="#/proyectos">${esc(t('Todos los proyectos'))}</a></footer>
-          </div></aside><div class="ide-work"><div class="ed"><pre class="gut" aria-hidden="true"></pre><div class="cw"><pre class="hl" aria-hidden="true"><code></code></pre><textarea class="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor"></textarea></div></div><div class="pv" hidden></div></div></div></div>`;
+          </div></aside><div class="ide-work" id="ide-panel" role="tabpanel" tabindex="0"><div class="ed"><pre class="gut" aria-hidden="true"></pre><div class="cw"><pre class="hl" aria-hidden="true"><code></code></pre><textarea class="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor"></textarea></div></div><div class="pv" hidden></div></div></div></div>`;
       const $ = s => el.querySelector(s), root = $('.ide'), ta = $('.ta'), code = $('.hl code'), hl = $('.hl'), pv = $('.pv'), estado = $('.ide-estado'), gutEl = $('.gut');
       const filesPanel = $('.ide-files'), filesBody = $('.files-body'), filesCount = $('.files-count');
       let filesOpen = innerWidth >= 760, filesView = 'tree', plegadas = new Set(datos.setting('ide_carpetas_plegadas') || []);
@@ -96,8 +97,16 @@ export default {
       }
       function mostrarArchivos(visible = !filesOpen) { filesOpen = visible; pintarArchivos(); }
       root.classList.toggle('nums', !!datos.setting('ide_nums'));
-      const gut = () => { if (root.classList.contains('nums')) gutEl.textContent = Array.from({ length: ta.value.split('\n').length }, (_, i) => i + 1).join('\n'); };
-      const pinta = () => { code.innerHTML = L.resaltar(ta.value, lang) + '\n'; gut(); mm?.actualizar(); };
+      const gut = () => {
+        if (!root.classList.contains('nums') || ta.value.length > L.MAX_RESALTADO) { gutEl.textContent = ''; return; }
+        gutEl.textContent = Array.from({ length: ta.value.split('\n').length }, (_, i) => i + 1).join('\n');
+      };
+      const pinta = () => {
+        const grande = ta.value.length > L.MAX_RESALTADO;
+        root.classList.toggle('sin-resaltado', grande);
+        if (grande) code.textContent = ''; else code.innerHTML = L.resaltar(ta.value, lang) + '\n';
+        gut(); mm?.actualizar();
+      };
       const mmQuiere = () => { const v = datos.setting('minimapa'); return v === undefined || v === null ? innerWidth >= 900 : !!v; };
       const aplicarMM = () => { if (mmQuiere() && !mm) { mm = crearMinimapa({ ta, ed: $('.ed'), texto: () => ta.value, tokens: () => L.tokens(ta.value, lang) }); mm.actualizar(); } else if (!mmQuiere() && mm) { mm.destruir(); mm = null; } };
       const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; gutEl.scrollTop = ta.scrollTop; };
@@ -119,24 +128,55 @@ export default {
         f.res.hidden = false; f.n.textContent = r.length ? `${r.length}${r.length >= 200 ? '+' : ''} ${t(r.length === 1 ? 'resultado' : 'resultados')}` : t('Sin resultados');
         f.res.innerHTML = r.map((x, i) => `<button class="f-it" data-i="${i}"><b>${esc(x.name)}</b><small>${x.linea + 1}</small><span>${esc(x.txt)}</span></button>`).join(''); f.res._r = r;
       }
-      async function irA(x) { if (!doc || doc.id !== x.id) await abrir(x.id); const L = ta.value.split('\n'), a = L.slice(0, x.linea).reduce((s, l) => s + l.length + 1, 0); ver(a, a + (L[x.linea] || '').length); }
+      async function irA(x) { if ((!doc || doc.id !== x.id) && await abrir(x.id) !== true) return; const L = ta.value.split('\n'), a = L.slice(0, x.linea).reduce((s, l) => s + l.length + 1, 0); ver(a, a + (L[x.linea] || '').length); }
       const offIr = bus.on('ide:ir', async x => { const d = (await datos.list()).find(q => q.name === x.name && !q.deleted); if (d) irA({ id: d.id, linea: Math.max(0, x.linea - 1) }); });   // clic en «archivo:línea» de la consola
       const abrirInsertar = () => app.has('insertar') && app.use('insertar').abrir({ lang, seleccion: ta.value.slice(ta.selectionStart, ta.selectionEnd), ins }), abrirBuscar = () => { f.bar.hidden = false; const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); if (sel && !sel.includes('\n')) f.q.value = sel; f.q.focus(); f.q.select(); };
       f.bar.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscaSig(); } else if (e.key === 'Escape') { f.bar.hidden = true; f.res.hidden = true; ta.focus(); } });
       async function tabs() {
         const m = new Map((await datos.list()).filter(d => !interno(d)).map(d => [d.id, d.name])); if (!activo || !$('.ide-tabs')) return; abiertos = abiertos.filter(id => m.has(id));
-        $('.ide-tabs').innerHTML = abiertos.map(id => `<div class="itab ${doc && id === doc.id ? 'on' : ''}" role="tab" data-id="${esc(id)}"><span>${esc(m.get(id))}</span><b data-x="${esc(id)}" aria-label="${esc(t('Cerrar'))}">×</b></div>`).join('');
+        const tablist = $('.ide-tabs');
+        tablist.innerHTML = abiertos.map((id, i) => {
+          const seleccionada = doc?.id === id;
+          return `<div class="itab-wrap ${seleccionada ? 'on' : ''}" role="presentation"><button type="button" class="itab ${seleccionada ? 'on' : ''}" id="ide-tab-${i}" role="tab" data-id="${esc(id)}" aria-selected="${seleccionada}" aria-controls="ide-panel" tabindex="${seleccionada ? 0 : -1}"><span>${esc(m.get(id))}</span></button><button type="button" class="itab-close" data-x="${esc(id)}" aria-label="${esc(t('Cerrar') + ' ' + m.get(id))}"><span aria-hidden="true">×</span></button></div>`;
+        }).join('');
+        const seleccionada = abiertos.findIndex(id => doc?.id === id), panel = $('#ide-panel');
+        if (seleccionada >= 0) panel?.setAttribute('aria-labelledby', `ide-tab-${seleccionada}`); else panel?.removeAttribute('aria-labelledby');
       }
+      $('.ide-tabs').addEventListener('keydown', e => {
+        if (!e.target.matches('[role="tab"]')) return;
+        const pestanas = [...$('.ide-tabs').querySelectorAll('[role="tab"]')], indice = pestanas.indexOf(e.target);
+        const siguiente = siguienteIndicePestana(e.key, indice, pestanas.length);
+        if (siguiente === null) return;
+        e.preventDefault(); pestanas[siguiente].focus(); pestanas[siguiente].click();
+      });
       async function abrir(id) {
-        const d = await datos.get(id); if (!d || !activo) return false;
-        if (interno(d)) return false;
-        if (doc && pendiente) await datos.save(doc);
-        if (!activo) return false;
-        doc = { ...d }; pendiente = false; lang = L.porNombre(doc.name); ta.value = doc.text || ''; ta.scrollTop = 0; pinta();
-        if (!abiertos.includes(doc.id)) abiertos.push(doc.id);
-        datos.setSetting('ide_abiertos', abiertos); datos.setSetting('ide_ultimo', doc.id); estado.textContent = doc.name;
-        history.replaceState(null, '', '#/ide/' + doc.id); await tabs(); await pintarArchivos();
-        detach?.(); detach = mv()?.attach(ta, { lenguaje: L.simbolos(lang) }) ?? null; if (!pv.hidden) ejecutar(); return true;
+        const anterior = doc && pendiente ? { ...doc, text: ta.value } : null, revisionAnterior = revision;
+        ta.disabled = true;
+        return aperturas.ejecutar(async vigente => {
+          try {
+            if (anterior && pendiente && doc?.id === anterior.id) {
+              await datos.save(anterior);
+              if (doc?.id === anterior.id && revision === revisionAnterior) pendiente = false;
+            }
+            if (!vigente() || !activo) return null;
+            const siguiente = await datos.get(id);
+            if (!vigente() || !activo) return null;
+            if (!siguiente || interno(siguiente)) return false;
+            doc = { ...siguiente }; pendiente = false; revision++; lang = L.porNombre(doc.name); ta.value = doc.text || ''; ta.scrollTop = 0; pinta();
+            if (!abiertos.includes(doc.id)) abiertos.push(doc.id);
+            datos.setSetting('ide_abiertos', abiertos); datos.setSetting('ide_ultimo', doc.id); estado.textContent = doc.name;
+            history.replaceState(null, '', '#/ide/' + doc.id); await tabs();
+            if (!vigente() || !activo) return null;
+            await pintarArchivos();
+            if (!vigente() || !activo) return null;
+            detach?.(); detach = mv()?.attach(ta, { lenguaje: L.simbolos(lang) }) ?? null; if (!pv.hidden) ejecutar(); return true;
+          } catch (error) {
+            if (vigente()) app.toast(`${t('No se pudo cambiar de archivo')}: ${error?.message || error}`);
+            return false;
+          } finally {
+            if (vigente()) ta.disabled = false;
+          }
+        });
       }
       async function crearArchivo(carpeta = '') {
         const inicial = carpeta ? `${carpeta}/archivo.js` : 'archivo.html', nombre = await arch()?.pedirNombre(inicial);
@@ -206,11 +246,18 @@ export default {
         if (!vivo) { vivo = ej().montar(pv, { fresco: async () => (doc ? [{ ...doc, text: ta.value }, await datos.list()] : null) }); pv.insertAdjacentHTML('afterbegin', `<button class="ib pv-x" data-a="cerrarpv" aria-label="${esc(t('Cerrar'))}">${ico('x')}</button>`); }
         const todos = await datos.list(); if (activo) vivo.run(doc, todos);
       }
-      const snap = e => (doc && app.has('versiones') ? app.use('versiones').guardar(doc, { etiqueta: e }) : null);   // versión de seguridad
-      const guardar = async () => { if (doc) { clearTimeout(tpv); await datos.save(doc); pendiente = false; await snap('Guardado manual'); estado.textContent = t('Guardado'); } };
+      const snap = (e, objetivo = doc) => (objetivo && app.has('versiones') ? app.use('versiones').guardar(objetivo, { etiqueta: e }) : null);   // versión de seguridad
+      const guardar = async () => {
+        if (!doc) return;
+        clearTimeout(tpv);
+        const guardado = { ...doc, text: ta.value }, revisionGuardada = revision;
+        await datos.save(guardado);
+        if (doc?.id === guardado.id && revision === revisionGuardada) { doc = guardado; pendiente = false; estado.textContent = t('Guardado'); }
+        await snap('Guardado manual', guardado);
+      };
 
       ta.addEventListener('input', () => {
-        doc.text = ta.value; pendiente = true; estado.textContent = t('Guardando…'); datos.saveSoon(doc); cancelAnimationFrame(rf); rf = requestAnimationFrame(pinta);
+        doc.text = ta.value; revision++; pendiente = true; estado.textContent = t('Guardando…'); datos.saveSoon(doc); cancelAnimationFrame(rf); rf = requestAnimationFrame(pinta);
         if (!pv.hidden) { clearTimeout(tpv); tpv = setTimeout(ejecutar, 500); }
       });
       aplicarMM();
@@ -233,7 +280,7 @@ export default {
       });
       const siguiente = async () => {
         const docs = (await datos.list()).filter(q => !interno(q)), ids = new Set(docs.map(q => q.id)), id = abiertos.find(x => ids.has(x)) ?? docs[0]?.id;
-        if (id == null || !(await abrir(id))) app.navigate('proyectos');
+        if (id == null) app.navigate('proyectos'); else await abrir(id);
       };
       const click = async e => {
         const toggle = e.target.closest('[data-folder-toggle]');
@@ -279,18 +326,22 @@ export default {
           { ico: 'wand', txt: 'Asistente IA', ruta: 'ia' }, { ico: 'folder', txt: 'Mis proyectos', ruta: 'proyectos' }] });
       };
       el.addEventListener('click', click);
-      const off = bus.on('datos:saved', ({ id }) => { if (doc && id === doc.id && !pendiente) estado.textContent = t('Guardado'); else if (doc && id === doc.id) { pendiente = false; estado.textContent = t('Guardado'); } });
+      const off = bus.on('datos:saved', ({ id, text }) => {
+        if (!doc || id !== doc.id) return;
+        if (text === ta.value) { pendiente = false; estado.textContent = t('Guardado'); }
+      });
       const off2 = bus.on('archivos:cambio', async e => {
         if (doc && e?.renombrada && e.ids?.includes(doc.id)) { doc = await datos.get(doc.id); if (doc) estado.textContent = doc.name; }
         await tabs(); await pintarArchivos();
       });
 
       let id = +ctx.params[0] || ctx.params[0] || datos.setting('ide_ultimo');
-      if (!id || !(await abrir(id))) {
+      const resultadoInicial = id ? await abrir(id) : false;
+      if (resultadoInicial === false) {
         const primero = (await datos.list()).find(q => !interno(q)); if (primero) await abrir(primero.id); else { const d = await arch()?.nuevo({ nombre: 'index.html' }); if (d) await abrir(d.id); }
       }
       await pintarArchivos();
-      return () => { activo = false; el.removeEventListener('click', click); off(); off2(); offIr(); detach?.(); vivo?.destroy(); mm?.destruir(); clearTimeout(tpv); if (doc && pendiente) datos.save(doc); };
+      return () => { activo = false; aperturas.invalidar(); el.removeEventListener('click', click); off(); off2(); offIr(); detach?.(); vivo?.destroy(); mm?.destruir(); clearTimeout(tpv); if (doc && pendiente) datos.save({ ...doc, text: ta.value }); };
     }
     return { _ide: ide };
   },

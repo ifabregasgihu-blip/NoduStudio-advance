@@ -18,7 +18,7 @@
  *   setting(k,def) · setSetting(k,v) · kvGet(k,def) · kvSet(k,v) · kvDel(k)   (almacén local genérico, no se sincroniza)
  *   push() · pull() · sync() · status() · localOnly(bool?) · firebase() · estimate()
  *
- * Eventos (app.bus): datos:dirty {id} · datos:saved {id} · datos:pulled {ids} · datos:pushed {n} · datos:conflicto {id,copia,name} · datos:online bool
+ * Eventos (app.bus): datos:dirty {id} · datos:saved {id,text} · datos:pulled {ids} · datos:pushed {n} · datos:conflicto {id,copia,name} · datos:online bool
  * Escucha: auth:user (lo emite cuenta.js al iniciar o cerrar sesión).
  */
 const FBC = { // Configuración PÚBLICA de Firebase (no es secreta: se protege con las reglas y dominios autorizados)
@@ -60,7 +60,7 @@ export default {
       await ready;
       if (!doc.id) throw new Error('save: falta id');
       const prev = await local.get('docs', doc.id), d = { name: 'sin-nombre', text: '', p: '', ...doc, synced: prev?.synced ?? doc.synced, ts: Date.now(), dirty: true };   // 'synced' se conserva siempre del guardado anterior
-      await local.put('docs', d); bus.emit('datos:saved', { id: d.id }); bus.emit('datos:dirty', { id: d.id }); return d;
+      await local.put('docs', d); bus.emit('datos:saved', { id: d.id, text: d.text }); bus.emit('datos:dirty', { id: d.id }); return d;
     }
     function saveSoon(doc, ms = 600) { clearTimeout(timers.get(doc.id)); timers.set(doc.id, setTimeout(() => save(doc).catch(e => bus.emit('error', { error: e })), ms)); }
     async function get(id) { await ready; const d = await local.get('docs', id); return d && !d.deleted ? d : undefined; }

@@ -56,28 +56,30 @@ export const LENGUAJES = {
 };
 Object.assign(LENGUAJES, NUEVOS); { const txt = LENGUAJES.txt; delete LENGUAJES.txt; LENGUAJES.txt = txt; }   // 'txt' siempre el último (es el lenguaje por defecto)
 for (const k of Object.keys(LENGUAJES)) LENGUAJES[k] = { base: 'archivo.txt', ...LENGUAJES[k] };
-const MAX = 2e5;
+export const MAX_RESALTADO = 2e5;
 export const ext = n => (String(n).match(/\.([\w]+)$/) || [, ''])[1].toLowerCase();
 export const porNombre = n => Object.keys(LENGUAJES).find(k => LENGUAJES[k].ext.includes(ext(n))) || 'txt';
 /** Pinta un texto con una expresión: devuelve HTML con <span class="kN"> (todo escapado). */
 export function pintar(t, re, map = [0, 1, 2, 3, 4]) {
-  if (!re || t.length > MAX) return esc(t);
+  if (!re || t.length > MAX_RESALTADO) return esc(t);
   let o = '', i = 0;
   t.replace(re, (m, ...g) => { const off = g[g.length - 2], k = g.slice(0, -2).findIndex(v => v !== undefined); o += esc(t.slice(i, off)) + `<span class="k${map[k] ?? k}">${esc(m)}</span>`; i = off + m.length; return m; });
   return o + esc(t.slice(i));
 }
 /** Los mismos tokens que colorea resaltar(), pero como datos: [{ ini, fin, k }] con posiciones absolutas (lo usa el minimapa). */
 function tokensDe(t, re, map = [0, 1, 2, 3, 4], base = 0, out = []) {
-  if (!re || t.length > MAX) return out;
+  if (!re || t.length > MAX_RESALTADO) return out;
   t.replace(re, (m, ...g) => { const off = g[g.length - 2], k = g.slice(0, -2).findIndex(v => v !== undefined); out.push({ ini: base + off, fin: base + off + m.length, k: map[k] ?? k }); return m; }); return out;
 }
 export function tokens(t, id) {
+  if (t.length > MAX_RESALTADO) return [];
   const L = LENGUAJES[id]; if (!L) return []; if (id !== 'html') return tokensDe(t, L.re, L.map);
   const out = []; let i = 0;
   t.replace(/(<(script|style)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (m, a, tg, b, off) => { tokensDe(t.slice(i, off + a.length), RE.html, undefined, i, out); tokensDe(b, tg.toLowerCase() === 'style' ? RE.css : RE.js, undefined, off + a.length, out); i = off + m.length; return m; });
   return tokensDe(t.slice(i), RE.html, undefined, i, out);
 }
 export function resaltar(t, id) {
+  if (t.length > MAX_RESALTADO) return esc(t);
   const L = LENGUAJES[id]; if (!L) return esc(t);
   if (id !== 'html') return pintar(t, L.re, L.map);
   let o = '', i = 0;                                                       // HTML: colorea también el CSS y el JS de <style> y <script>
@@ -103,7 +105,7 @@ export default {
   name: 'lenguajes', deps: [],
   init() {
     return {
-      porNombre, resaltar, tokens, ext, formatear, limpiar, lista: () => Object.entries(LENGUAJES).map(([id, l]) => ({ id, nombre: l.nombre, ext: l.ext, base: l.base })), base: id => LENGUAJES[id]?.base ?? 'archivo.txt',
+      porNombre, resaltar, tokens, ext, formatear, limpiar, MAX_RESALTADO, lista: () => Object.entries(LENGUAJES).map(([id, l]) => ({ id, nombre: l.nombre, ext: l.ext, base: l.base })), base: id => LENGUAJES[id]?.base ?? 'archivo.txt',
       plantilla: id => LENGUAJES[id]?.plantilla ?? '', nombre: id => LENGUAJES[id]?.nombre ?? 'Texto', simbolos: id => LENGUAJES[id]?.sim ?? 'js',
       registrar: (id, def) => { LENGUAJES[id] = { ext: [], re: null, plantilla: '', sim: 'js', ...def }; }
     };

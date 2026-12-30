@@ -15,7 +15,7 @@ Abre <http://localhost:8000>. Para la configuración de Firebase, publicación y
 ## Productos
 
 - **Launcher:** catálogo, notificaciones, idioma y tema globales, preferencias, conectores informativos, sincronización manual y exportación ZIP.
-- **IDE:** editor de código, ejecución, proyectos, importación/exportación, historial de versiones y herramientas de planificación. La guía funcional y de desarrollo está en [`LEEME.md`](LEEME.md).
+- **IDE:** editor de código, ejecución, proyectos, importación/exportación, historial de versiones y herramientas de planificación. Al editar archivos de más de 200.000 caracteres, usa texto plano para evitar el coste del resaltado y del minimapa. La guía funcional y de desarrollo está en [`LEEME.md`](LEEME.md).
 - **Graphics:** lienzo por capas, editor web aislado, herramientas visuales, importación/exportación, editor Fabric.js y conexión opcional con Photopea. Los puntos de recuperación incluyen el lienzo por capas y el editor web; son locales y no incluyen el documento separado de Fabric.js.
 - **Labs:** auditoría multipágina, comprobaciones exportables, preflight, perfiles de release, estado de despliegues, paquetes firmados entre proyectos y confianza/revocación local de firmantes. Labs es **0.4.0 Alpha**; consulta [`LEEME.md`](LEEME.md) antes de publicar, importar o firmar paquetes.
 - **AI:** consultas a OpenAI, Anthropic y Google con una clave API propia. Las peticiones se envían directamente al proveedor; consulta la guía para conocer el tratamiento de claves, contexto y costes.

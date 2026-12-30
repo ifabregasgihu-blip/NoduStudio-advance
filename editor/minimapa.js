@@ -7,8 +7,11 @@
  * crearMinimapa({ ta, ed, texto, tokens })  -> { actualizar(), destruir() }   (necesita navegador)
  * Con archivos muy largos solo se dibuja una de cada N líneas; los de más de 200.000 caracteres no se colorean (como el resaltado).
  */
+import { MAX_RESALTADO } from './lenguajes.js';
 export const COL_PX = 0.6, LINEA_PX = 3, ANCHO = 72, MAX_LINEAS_DIBUJO = 4000;
 export function trazar(texto, tokens = [], maxCols = 110) {
+  texto = String(texto);
+  if (texto.length > MAX_RESALTADO) return { lineas: 0, rects: [] };
   const lineas = String(texto).split('\n'), inicios = []; let o = 0; for (const l of lineas) { inicios.push(o); o += l.length + 1; }
   const lineaDe = off => { let a = 0, b = inicios.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (inicios[m] <= off) a = m; else b = m - 1; } return a; };
   const rects = [];
@@ -34,7 +37,11 @@ export function crearMinimapa({ ta, ed, texto, tokens }) {
     for (const r of traza.rects) { if (r.l % salto) continue; ctx.globalAlpha = r.k < 0 ? 0.35 : 0.9; ctx.fillStyle = col[r.k]; ctx.fillRect(3 + r.c * COL_PX, r.l * LINEA_PX * esc, Math.max(1, r.n * COL_PX), Math.max(1, 2 * esc)); }
     mover();
   }
-  const actualizar = () => { clearTimeout(t); t = setTimeout(() => { traza = trazar(texto(), tokens()); dibujar(); }, 120); };
+  const actualizar = () => {
+    clearTimeout(t);
+    if (texto().length > MAX_RESALTADO) { traza = { lineas: 0, rects: [] }; dibujar(); return; }
+    t = setTimeout(() => { traza = trazar(texto(), tokens()); dibujar(); }, 120);
+  };
   const saltar = e => { const y = e.clientY - cont.getBoundingClientRect().top; ta.scrollTop = (H ? y / H : 0) * ta.scrollHeight - ta.clientHeight / 2; };
   cont.addEventListener('pointerdown', e => { cont.setPointerCapture(e.pointerId); saltar(e); }); cont.addEventListener('pointermove', e => { if (cont.hasPointerCapture(e.pointerId)) saltar(e); });
   ta.addEventListener('scroll', mover); const ro = new ResizeObserver(dibujar); ro.observe(cont);

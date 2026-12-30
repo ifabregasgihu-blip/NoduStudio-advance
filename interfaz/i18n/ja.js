@@ -1025,6 +1025,7 @@ export default {
  "No se pudo iniciar Fabric.js.": "Fabric.js を起動できませんでした。",
  "El documento avanzado supera el límite de guardado local.": "高度なドキュメントがローカル保存の上限を超えています。",
  "No se pudo guardar el documento avanzado.": "高度なドキュメントを保存できませんでした。",
+ "No se pudo cambiar de archivo": "ファイルを切り替えられませんでした",
  "Usa una imagen PNG, JPEG o WebP de hasta 15 MB.": "15 MB 以下の PNG、JPEG、WebP 画像を使用してください。",
  "No se pudo cargar la imagen en Fabric.js.": "Fabric.js に画像を読み込めませんでした。",
  "Diseño Fabric añadido como una capa en Graphics.": "Fabric のデザインを Graphics のレイヤーとして追加しました。",
