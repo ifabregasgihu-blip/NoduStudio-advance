@@ -14,6 +14,7 @@
  */
 import { esc, APP } from '../main.js';
 import { conectarPreferencias, preferenciasHTML } from '../interfaz/preferencias.js';
+import { montarFuegosBits } from '../interfaz/fuegos-bits.js';
 
 const P = { // iconos (trazo)
   logo: 'M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0'
@@ -235,9 +236,9 @@ export default {
         e.preventDefault(); const ok = el.querySelector('#ok'); ok.disabled = true;
         await correo(tipo, el.querySelector('#e').value.trim(), el.querySelector('#c').value, el.querySelector('#n')?.value); ok.disabled = false;
       };
-      pinta(); const desconectarPreferencias = conectarPreferencias(el, app);
+      pinta(); const desconectarFuegos = montarFuegosBits(el.querySelector('.auth-showcase')); const desconectarPreferencias = conectarPreferencias(el, app);
       el.addEventListener('click', click); el.addEventListener('submit', envia);
-      return () => { desconectarPreferencias(); el.removeEventListener('click', click); el.removeEventListener('submit', envia); };
+      return () => { desconectarFuegos(); desconectarPreferencias(); el.removeEventListener('click', click); el.removeEventListener('submit', envia); };
     }
 
     /* ---------- Perfil ---------- */

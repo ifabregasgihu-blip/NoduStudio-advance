@@ -4,8 +4,9 @@ import { GRAPHICS_VERSION, GRAPHICS_CHANGES } from './graphics/metadata.js';
 import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
+import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.11 Beta';
+export const LAUNCHER_VERSION = '1.0.12 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -23,7 +24,8 @@ const LAUNCHER_CHANGES = {
     'Centro de conectores y capacidades con más de 30 servicios y requisitos documentados.',
     'Google Drive se autoriza con OAuth explícito y permite exportar creaciones PNG desde Graphics.',
     'Graphics añade un editor local con Fabric.js y una conexión opcional con Photopea.',
-    'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.'
+    'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.',
+    'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.'
   ],
   fixed: [
     'Se evita que una apertura antigua de archivo termine después de una selección más reciente.',
@@ -214,7 +216,8 @@ function render(el, app) {
 
   const desconectarHeader = bindHeader(el, cuenta, app, t);
   const desconectarSync = bindSyncPanel(el, app, t);
-  return () => { desconectarHeader(); desconectarSync(); };
+  const desconectarFuegos = montarFuegosBits(el.querySelector('.suite-launcher'));
+  return () => { desconectarHeader(); desconectarSync(); desconectarFuegos(); };
 }
 
 export function agruparPendientes(docs) {
