@@ -11,7 +11,7 @@ export function montarFuegosBits(host) {
   if (!context) return () => {};
   canvas.className = 'fuegos-bits';
   canvas.setAttribute('aria-hidden', 'true');
-  (host.closest('#view') || document.body).append(canvas);
+  document.body.append(canvas);
 
   let frame = 0, lastBurst = 0, lastFrame = 0, disposed = false, running = false;
   const particles = [];
@@ -24,11 +24,7 @@ export function montarFuegosBits(host) {
   };
   const burst = now => {
     const count = 34 + Math.floor(Math.random() * 19);
-    const leftSide = Math.random() < .5;
-    const edge = Math.max(12, (innerWidth - 1120) / 2 - 24);
-    const minX = leftSide ? 0 : innerWidth - edge;
-    const maxX = leftSide ? edge : innerWidth;
-    const x = leftSide ? edge * (.12 + Math.random() * .72) : innerWidth - edge * (.12 + Math.random() * .72);
+    const x = innerWidth * (.08 + Math.random() * .84);
     const y = innerHeight * (.12 + Math.random() * .52);
     const color = COLORES[Math.floor(Math.random() * COLORES.length)];
     for (let i = 0; i < count && particles.length < MAX_PARTICULAS; i++) {
@@ -36,7 +32,6 @@ export function montarFuegosBits(host) {
       const speed = 1 + Math.random() * 2.5;
       particles.push({
         x, y,
-        minX, maxX,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         color: Math.random() < .18 ? COLORES[Math.floor(Math.random() * COLORES.length)] : color,
@@ -63,10 +58,6 @@ export function montarFuegosBits(host) {
       const p = particles[i], age = now - p.born, remaining = 1 - age / p.life;
       if (remaining <= 0) { particles.splice(i, 1); continue; }
       p.x += p.vx;
-      if (p.x < p.minX || p.x > p.maxX) {
-        p.x = Math.max(p.minX, Math.min(p.maxX, p.x));
-        p.vx *= -.35;
-      }
       p.y += p.vy;
       p.vy += .018;
       p.vx *= .996;
