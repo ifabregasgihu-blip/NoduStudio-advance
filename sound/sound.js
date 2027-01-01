@@ -1,6 +1,7 @@
 import { esc } from '../main.js';
 import { SOUND_VERSION } from './metadata.js';
 import { crearZip, leerZip } from '../plataforma/zip.js';
+import { exportarMidi, importarMidi } from './midi.js';
 
 const MAX_TRACKS = 16;
 const MAX_TRACK_BYTES = 50_000_000;
@@ -138,6 +139,53 @@ export function programarFundido(parametro, { ganancia, fundidoEntrada = 0, fund
   parametro.linearRampToValueAtTime(nivelEn(final), cuando + duracion);
 }
 
+const impulseBuffers = new WeakMap();
+
+function respuestaImpulso(ctx) {
+  if (impulseBuffers.has(ctx)) return impulseBuffers.get(ctx);
+  const duration = 1.8, length = Math.ceil(ctx.sampleRate * duration), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let channel = 0; channel < impulse.numberOfChannels; channel++) {
+    const data = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      const decay = (1 - i / length) ** 2.5;
+      data[i] = (Math.sin(i * 12.9898 + channel * 78.233) * 43758.5453 % 1) * decay;
+    }
+  }
+  impulseBuffers.set(ctx, impulse);
+  return impulse;
+}
+
+function curvaDistorsion(amount) {
+  const size = 2048, curve = new Float32Array(size), drive = 1 + amount * 40;
+  for (let i = 0; i < size; i++) {
+    const x = i * 2 / (size - 1) - 1;
+    curve[i] = Math.tanh(drive * x) / Math.tanh(drive);
+  }
+  return curve;
+}
+
+function conectarEfectos(ctx, track, input, destination) {
+  const nodes = [];
+  input.connect(destination);
+  if (track.reverb > 0) {
+    const convolver = ctx.createConvolver(), wet = ctx.createGain();
+    convolver.buffer = respuestaImpulso(ctx); wet.gain.value = track.reverb;
+    input.connect(convolver); convolver.connect(wet).connect(destination); nodes.push(convolver, wet);
+  }
+  if (track.delay > 0) {
+    const delay = ctx.createDelay(2), feedback = ctx.createGain(), wet = ctx.createGain();
+    delay.delayTime.value = .32; feedback.gain.value = .32; wet.gain.value = track.delay;
+    input.connect(delay); delay.connect(feedback).connect(delay); delay.connect(wet).connect(destination);
+    nodes.push(delay, feedback, wet);
+  }
+  if (track.distortion > 0) {
+    const shaper = ctx.createWaveShaper(), wet = ctx.createGain();
+    shaper.curve = curvaDistorsion(track.distortion); shaper.oversample = '2x'; wet.gain.value = track.distortion * .5;
+    input.connect(shaper); shaper.connect(wet).connect(destination); nodes.push(shaper, wet);
+  }
+  return nodes;
+}
+
 function synthesizeNoteTracks(ctx, composition) {
   const score = validarComposicionMusical(composition);
   const beat = 60 / score.tempo;
@@ -161,7 +209,12 @@ function synthesizeNoteTracks(ctx, composition) {
       oscillator.connect(envelope).connect(offline.destination);
       oscillator.start(start); oscillator.stop(start + noteDuration + .015);
     }
-    return { name: track.name, buffer: await offline.startRendering(), start: 0, trimStart: 0, gain: .8, pan: 0, muted: false, solo: false, filter: 'none', cutoff: 12000, wave: track.wave, notes: track.notes };
+    return {
+      name: track.name, buffer: await offline.startRendering(), start: 0, trimStart: 0,
+      gain: .8, pan: 0, muted: false, solo: false, filter: 'none', cutoff: 12000,
+      reverb: 0, delay: 0, distortion: 0, wave: track.wave,
+      midi: { wave: track.wave, notes: track.notes.map(note => ({ ...note })) }
+    };
   })).then(tracks => ({ title: score.title, tempo: score.tempo, tracks }));
 }
 
@@ -187,8 +240,12 @@ function manifestFor(project, tracks) {
       solo: track.solo,
       filter: track.filter,
       cutoff: track.cutoff,
+      reverb: track.reverb,
+      delay: track.delay,
+      distortion: track.distortion,
       fadeIn: track.fadeIn,
       fadeOut: track.fadeOut,
+      midi: track.midi || null,
       ai: track.ai || null
     }))
   };
@@ -206,7 +263,7 @@ export default {
       const datos = app.use('datos');
       let audioCtx = null, tracks = [], projectTitle = 'Mi proyecto de audio', tempo = 120, createdAt = new Date().toISOString();
       const selectedTracks = new Set();
-      let playing = false, playhead = 0, startedAt = 0, raf = 0, nextId = 1, loadGeneration = 0, projectLoadGeneration = 0, aiGeneration = 0, aiController = null, activeMaster = null, resumeAfterEdit = false;
+      let playing = false, playhead = 0, startedAt = 0, raf = 0, nextId = 1, loadGeneration = 0, projectLoadGeneration = 0, aiGeneration = 0, aiController = null, activeMaster = null, resumeAfterEdit = false, recorder = null, recordingStream = null, recordingTimeout = 0, routeActive = true;
       const liveSources = new Set();
       const ensureContext = () => {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -242,6 +299,10 @@ export default {
         </section>
         <div class="sound-toolbar">
           <label class="btn sound-import">${esc(t('Añadir pistas'))}<input type="file" accept="audio/*" multiple data-sound-audio hidden></label>
+          <button class="btn" type="button" data-sound-record>${esc(t('Grabar micrófono'))}</button>
+          <span class="sound-record-status" data-sound-record-status role="status" aria-live="polite"></span>
+          <label class="btn sound-import">${esc(t('Importar MIDI'))}<input type="file" accept=".mid,.midi,audio/midi,audio/x-midi" data-sound-midi hidden></label>
+          <button class="btn" type="button" data-sound-midi-export disabled>${esc(t('Exportar MIDI'))}</button>
           <button class="btn" type="button" data-sound-tone>${esc(t('Crear tono'))}</button>
           <button class="btn btn-primario" type="button" data-sound-play disabled>▶ ${esc(t('Reproducir'))}</button>
           <button class="btn" type="button" data-sound-stop disabled>■ ${esc(t('Detener'))}</button>
@@ -249,13 +310,21 @@ export default {
           <button class="btn" type="button" data-sound-selection-export disabled>${esc(t('Exportar selección WAV'))}</button>
           <button class="btn btn-ghost" type="button" data-sound-selection-mute disabled>${esc(t('Silenciar selección'))}</button>
           <button class="btn btn-ghost" type="button" data-sound-selection-delete disabled>${esc(t('Eliminar selección'))}</button>
-          <button class="btn" type="button" data-sound-ai>${esc(t('Crear arreglo con IA'))}</button>
+          <button class="btn" type="button" data-sound-ai>${esc(t('Crear música con IA'))}</button>
           <button class="btn btn-ghost" type="button" data-sound-ai-config>${esc(t('Configurar IA'))}</button>
+          <button class="btn btn-ghost" type="button" data-sound-ai-catalog>${esc(t('Catálogo musical IA'))}</button>
           <small class="sound-shortcuts">${esc(t('Atajos: espacio reproduce/pausa, Ctrl/Cmd+S guarda y Ctrl/Cmd+E exporta.'))}</small>
         </div>
         <section class="sound-ai-panel" data-sound-ai-panel hidden>
           <label>${esc(t('Describe el estilo, instrumentos y ambiente'))}<textarea class="campo" rows="2" maxlength="2000" data-sound-ai-prompt placeholder="${esc(t('Ejemplo: una intro tranquila de 8 compases, piano cálido y bajo suave'))}"></textarea></label>
-          <button class="btn btn-primario" type="button" data-sound-ai-submit>${esc(t('Generar y añadir pistas'))}</button>
+          <div class="sound-ai-options">
+            <label>${esc(t('Duración del audio'))}<select class="campo" data-sound-ai-duration><option value="15000">15 s</option><option value="30000" selected>30 s</option><option value="60000">60 s</option><option value="120000">120 s</option><option value="300000">300 s</option></select></label>
+            <label class="sound-normalize"><input type="checkbox" data-sound-ai-instrumental checked> ${esc(t('Solo instrumental'))}</label>
+          </div>
+          <div class="sound-ai-actions">
+            <button class="btn" type="button" data-sound-ai-submit>${esc(t('Crear arreglo de notas'))}</button>
+            <button class="btn btn-primario" type="button" data-sound-ai-audio>${esc(t('Generar audio real con ElevenLabs'))}</button>
+          </div>
           <span data-sound-ai-status role="status" aria-live="polite"></span>
         </section>
         <section class="sound-transport">
@@ -284,6 +353,9 @@ export default {
       const selectionExportButton = q('[data-sound-selection-export]');
       const selectionMuteButton = q('[data-sound-selection-mute]');
       const selectionDeleteButton = q('[data-sound-selection-delete]');
+      const midiExportButton = q('[data-sound-midi-export]');
+      const recordButton = q('[data-sound-record]');
+      const recordStatus = q('[data-sound-record-status]');
       const time = q('[data-sound-time]');
       const playheadRange = q('[data-sound-playhead]');
       const aiStatus = q('[data-sound-ai-status]');
@@ -294,6 +366,7 @@ export default {
         selectionExportButton.disabled = !selectedTracks.size;
         selectionMuteButton.disabled = !selectedTracks.size;
         selectionDeleteButton.disabled = !selectedTracks.size;
+        midiExportButton.disabled = !tracks.some(track => track.midi?.notes?.length);
         empty.hidden = !!tracks.length;
         playheadRange.max = String(Math.max(0, durationOf()));
         playheadRange.value = String(Math.min(playhead, durationOf()));
@@ -333,6 +406,7 @@ export default {
         trackList.innerHTML = tracks.map((track, index) => `<article class="sound-track ${track.muted ? 'is-muted' : ''}" data-sound-track="${esc(track.id)}">
           <header><label class="sound-track-select"><input type="checkbox" data-track-select ${selectedTracks.has(track.id) ? 'checked' : ''} aria-label="${esc(t('Seleccionar pista'))} ${index + 1}"><span>${esc(t('Seleccionar pista'))}</span></label><label class="sound-track-name">${esc(t('Pista'))} ${index + 1}<input class="campo" maxlength="80" value="${esc(track.name)}" data-track-name></label><span class="sound-track-duration">${esc(segundosTexto(track.trimEnd - track.trimStart))}</span>
             ${track.ai ? `<span class="sound-ai-tag">${esc(t('Generada con IA'))} · ${esc(track.ai.provider)}</span>` : ''}
+            ${track.midi ? `<span class="sound-ai-tag">${esc(t('Arreglo MIDI'))}</span>` : ''}
             <button class="btn btn-ghost" type="button" data-track-mute aria-pressed="${track.muted}">${esc(t(track.muted ? 'Activar' : 'Silenciar'))}</button>
             <button class="btn btn-ghost" type="button" data-track-solo aria-pressed="${track.solo}">${esc(t(track.solo ? 'Quitar solo' : 'Solo'))}</button>
             <button class="btn btn-ghost" type="button" data-track-up ${index === 0 ? 'disabled' : ''} aria-label="${esc(t('Subir pista'))}">↑</button>
@@ -348,6 +422,9 @@ export default {
             <label>${esc(t('Panorama'))}<input type="range" min="-1" max="1" step=".01" value="${track.pan}" data-track-pan><output>${track.pan < 0 ? 'L ' + Math.round(-track.pan * 100) : track.pan > 0 ? 'R ' + Math.round(track.pan * 100) : 'C'}</output></label>
             <label>${esc(t('Filtro'))}<select data-track-filter><option value="none" ${track.filter === 'none' ? 'selected' : ''}>${esc(t('Ninguno'))}</option><option value="lowpass" ${track.filter === 'lowpass' ? 'selected' : ''}>${esc(t('Pasa bajos'))}</option><option value="highpass" ${track.filter === 'highpass' ? 'selected' : ''}>${esc(t('Pasa altos'))}</option></select></label>
             <label>${esc(t('Frecuencia del filtro'))}<input type="range" min="100" max="16000" step="10" value="${track.cutoff}" data-track-cutoff><output>${Math.round(track.cutoff)} Hz</output></label>
+            <label>${esc(t('Reverberación'))}<input type="range" min="0" max="1" step=".01" value="${track.reverb}" data-track-reverb><output>${Math.round(track.reverb * 100)}%</output></label>
+            <label>${esc(t('Eco'))}<input type="range" min="0" max="1" step=".01" value="${track.delay}" data-track-delay><output>${Math.round(track.delay * 100)}%</output></label>
+            <label>${esc(t('Distorsión'))}<input type="range" min="0" max="1" step=".01" value="${track.distortion}" data-track-distortion><output>${Math.round(track.distortion * 100)}%</output></label>
             <label>${esc(t('Fundido de entrada'))}<input type="range" min="0" max="${Math.min(10, track.trimEnd - track.trimStart)}" step=".01" value="${track.fadeIn}" data-track-fade-in><output>${segundosPreciso(track.fadeIn)}</output></label>
             <label>${esc(t('Fundido de salida'))}<input type="range" min="0" max="${Math.min(10, track.trimEnd - track.trimStart)}" step=".01" value="${track.fadeOut}" data-track-fade-out><output>${segundosPreciso(track.fadeOut)}</output></label>
             <label>${esc(t('Recorte inicial'))}<input type="range" min="0" max="${Math.max(.01, track.buffer.duration)}" step=".01" value="${track.trimStart}" data-track-trim-start><output>${segundosPreciso(track.trimStart)}</output></label>
@@ -367,8 +444,8 @@ export default {
         liveSources.clear();
         if (activeMaster) { try { activeMaster.disconnect(); } catch {} activeMaster = null; }
         for (const track of tracks) {
-          for (const node of [track.activeGain, track.activePanner, track.activeFilter]) { try { node?.disconnect(); } catch {} }
-          track.activeGain = null; track.activePanner = null; track.activeFilter = null; track.activeFade = null;
+          for (const node of [track.activeGain, track.activePanner, track.activeFilter, ...(track.activeEffects || [])]) { try { node?.disconnect(); } catch {} }
+          track.activeGain = null; track.activePanner = null; track.activeFilter = null; track.activeFade = null; track.activeEffects = [];
         }
         if (reset) playhead = 0;
         if (shouldRender) renderTracks();
@@ -396,10 +473,13 @@ export default {
         if (typeof ctx.createStereoPanner === 'function') { panner = ctx.createStereoPanner(); panner.pan.value = track.pan; tail.connect(panner); tail = panner; }
         else tail.connect(gain);
         if (panner) panner.connect(gain);
-        gain.connect(destination);
+        track.activeEffects = conectarEfectos(ctx, track, gain, destination);
         track.activeGain = gain; track.activePanner = panner;
         track.activeFade = { cuando: when, transcurrido: elapsed, duracion, duracionClip: clipDuration };
-        source.onended = () => { liveSources.delete(source); try { source.disconnect(); gain.disconnect(); panner?.disconnect(); track.activeFilter?.disconnect(); } catch {} };
+        source.onended = () => {
+          liveSources.delete(source);
+          try { source.disconnect(); gain.disconnect(); panner?.disconnect(); track.activeFilter?.disconnect(); for (const node of track.activeEffects || []) node.disconnect(); } catch {}
+        };
         source.start(when, offset, duration);
         liveSources.add(source);
       };
@@ -439,6 +519,10 @@ export default {
         track.pan = Number.isFinite(track.pan) ? Math.max(-1, Math.min(1, track.pan)) : 0;
         track.filter = ['none', 'lowpass', 'highpass'].includes(track.filter) ? track.filter : 'none';
         track.cutoff = Number.isFinite(track.cutoff) ? Math.max(100, Math.min(16000, track.cutoff)) : 12000;
+          track.reverb = Number.isFinite(track.reverb) ? Math.max(0, Math.min(1, track.reverb)) : 0;
+          track.delay = Number.isFinite(track.delay) ? Math.max(0, Math.min(1, track.delay)) : 0;
+          track.distortion = Number.isFinite(track.distortion) ? Math.max(0, Math.min(1, track.distortion)) : 0;
+          track.activeEffects = [];
         const clipDuration = track.trimEnd - track.trimStart;
         track.fadeIn = Number.isFinite(track.fadeIn) ? Math.max(0, Math.min(clipDuration, track.fadeIn)) : 0;
         track.fadeOut = Number.isFinite(track.fadeOut) ? Math.max(0, Math.min(clipDuration, track.fadeOut)) : 0;
@@ -446,6 +530,29 @@ export default {
         tracks.push(track);
         if (render) renderTracks();
         return track;
+      };
+      const addComposition = async (rawComposition, { proveedor = '', modelo = '', prompt = '', current = () => true } = {}) => {
+        const composition = validarComposicionMusical(rawComposition);
+        if (tracks.length + composition.tracks.length > MAX_TRACKS) throw new Error(`La composición necesita ${composition.tracks.length} espacios de pista; elimina alguna pista antes.`);
+        const rendered = await synthesizeNoteTracks(ensureContext(), composition);
+        if (!current()) return null;
+        rendered.tracks.forEach(track => {
+          if (proveedor) track.ai = { provider: proveedor, model: modelo, prompt: prompt.slice(0, 500) };
+          addTrack(track, { render: false });
+        });
+        projectTitle = nombreSeguro(composition.title, 'Composición IA');
+        q('[data-sound-title]').value = projectTitle; tempo = composition.tempo; q('[data-sound-tempo]').value = String(tempo);
+        renderTracks();
+        return composition;
+      };
+      const addGeneratedAudio = async (audioBlob, title, ai = {}) => {
+        if (!(audioBlob instanceof Blob) || !audioBlob.size || audioBlob.size > MAX_TRACK_BYTES || !audioBlob.type.startsWith('audio/')) {
+          throw new Error('El audio del catálogo está vacío o no es compatible.');
+        }
+        if (tracks.length >= MAX_TRACKS) throw new Error(`El proyecto admite hasta ${MAX_TRACKS} pistas.`);
+        const ctx = ensureContext(), buffer = await ctx.decodeAudioData(await audioBlob.arrayBuffer());
+        if (buffer.duration > MAX_DURATION) throw new Error('El audio supera el máximo de 10 minutos.');
+        addTrack({ name: nombreSeguro(title, 'Audio IA'), buffer, ai });
       };
       const replaceProject = (manifest, newTracks) => {
         stopTransport();
@@ -502,13 +609,24 @@ export default {
               !Number.isFinite(item.pan) || item.pan < -1 || item.pan > 1 ||
               !['none', 'lowpass', 'highpass'].includes(item.filter) ||
               !Number.isFinite(item.cutoff) || item.cutoff < 100 || item.cutoff > 16000 ||
+              (item.reverb !== undefined && (!Number.isFinite(item.reverb) || item.reverb < 0 || item.reverb > 1)) ||
+              (item.delay !== undefined && (!Number.isFinite(item.delay) || item.delay < 0 || item.delay > 1)) ||
+              (item.distortion !== undefined && (!Number.isFinite(item.distortion) || item.distortion < 0 || item.distortion > 1)) ||
+              (item.midi != null && (() => {
+                try { validarComposicionMusical({ tempo: manifest.tempo, tracks: [{ name: item.name, wave: item.midi.wave, notes: item.midi.notes }] }); return false; }
+                catch { return true; }
+              })()) ||
               (item.fadeIn !== undefined && (!Number.isFinite(item.fadeIn) || item.fadeIn < 0 || item.fadeIn > 10)) ||
               (item.fadeOut !== undefined && (!Number.isFinite(item.fadeOut) || item.fadeOut < 0 || item.fadeOut > 10))) {
             throw new Error(`Los metadatos de la pista ${index + 1} no son válidos.`);
           }
           const buffer = await decoded.decodeAudioData(bytes.slice().buffer);
           if (buffer.duration > MAX_DURATION || item.trimEnd > buffer.duration + .05) throw new Error(`La duración de la pista ${index + 1} no coincide con su archivo.`);
-          return { ...item, buffer, fadeIn: item.fadeIn || 0, fadeOut: item.fadeOut || 0, muted: !!item.muted, solo: !!item.solo };
+          return {
+            ...item, buffer, reverb: item.reverb || 0, delay: item.delay || 0, distortion: item.distortion || 0,
+            midi: item.midi || null, fadeIn: item.fadeIn || 0, fadeOut: item.fadeOut || 0,
+            muted: !!item.muted, solo: !!item.solo
+          };
         }));
         if (archive.entradas.some(entry => entry.ruta !== 'project.json' && !/^audio\/track-\d+\.wav$/.test(entry.ruta)) ||
             archive.entradas.filter(entry => /^audio\/track-\d+\.wav$/.test(entry.ruta)).length !== newTracks.length) {
@@ -579,7 +697,8 @@ export default {
           if (typeof offline.createStereoPanner === 'function') {
             const panner = offline.createStereoPanner(); panner.pan.value = track.pan; tail.connect(panner); tail = panner;
           }
-          tail.connect(gain).connect(master);
+          tail.connect(gain);
+          conectarEfectos(offline, track, gain, master);
           source.start(when, track.trimStart, clipDuration);
         }
         const rendered = await offline.startRendering();
@@ -606,6 +725,79 @@ export default {
           loaded.forEach(track => addTrack(track, { render: false }));
           renderTracks(); app.toast(t('Pistas de audio añadidas.'));
         } catch (error) { if (generation === loadGeneration) app.toast(error.message || t('No se pudieron importar las pistas.')); }
+      });
+      const finishRecording = async () => {
+        clearTimeout(recordingTimeout); recordingTimeout = 0;
+        const stream = recordingStream; recordingStream = null;
+        stream?.getTracks().forEach(track => track.stop());
+        recordButton.textContent = t('Grabar micrófono');
+        if (!routeActive) return;
+        try {
+          if (recordingOverflow) throw new Error('La grabación superó el límite de 50 MB.');
+          const blob = new Blob(recordingChunks, { type: recorder?.mimeType || 'audio/webm' });
+          recordingChunks = [];
+          if (!blob.size || blob.size > MAX_TRACK_BYTES) throw new Error('La grabación está vacía o supera el límite de 50 MB.');
+          const buffer = await ensureContext().decodeAudioData(await blob.arrayBuffer());
+          if (buffer.duration > MAX_DURATION) throw new Error('La grabación supera el máximo de 10 minutos.');
+          addTrack({ name: `Grabación ${new Date().toLocaleTimeString()}`, buffer });
+          recordStatus.textContent = t('Grabación añadida como pista.');
+        } catch (error) { recordStatus.textContent = error.message || t('No se pudo importar la grabación.'); }
+        finally { recordingChunks = []; recordingByteCount = 0; recordingOverflow = false; recorder = null; }
+      };
+      let recordingChunks = [], recordingByteCount = 0, recordingOverflow = false;
+      recordButton.addEventListener('click', async () => {
+        if (recorder?.state === 'recording') { recorder.stop(); return; }
+        if (tracks.length >= MAX_TRACKS) { app.toast(t(`El proyecto admite hasta ${MAX_TRACKS} pistas.`)); return; }
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+          recordStatus.textContent = t('Este navegador no permite grabar audio desde el micrófono.');
+          return;
+        }
+        recordButton.disabled = true; recordStatus.textContent = t('Solicitando permiso para el micrófono…');
+        try {
+          recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported?.(type));
+          recorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : undefined);
+          recordingChunks = []; recordingByteCount = 0; recordingOverflow = false;
+          recorder.addEventListener('dataavailable', event => {
+            if (!event.data?.size) return;
+            recordingByteCount += event.data.size;
+            if (recordingByteCount > MAX_TRACK_BYTES) {
+              recordingOverflow = true; recordStatus.textContent = t('La grabación superó el límite de 50 MB; se detendrá.');
+              if (recorder?.state === 'recording') recorder.stop();
+              return;
+            }
+            recordingChunks.push(event.data);
+          });
+          recorder.addEventListener('stop', finishRecording, { once: true });
+          recorder.addEventListener('error', event => { recordStatus.textContent = event.error?.message || t('Error al grabar audio.'); });
+          recorder.start(250);
+          recordButton.textContent = t('Detener grabación');
+          recordStatus.textContent = t('Grabando desde el micrófono…');
+          recordingTimeout = setTimeout(() => { if (recorder?.state === 'recording') recorder.stop(); }, MAX_DURATION * 1000);
+        } catch (error) {
+          recordingStream?.getTracks().forEach(track => track.stop()); recordingStream = null; recorder = null;
+          recordStatus.textContent = error.message || t('No se pudo acceder al micrófono.');
+        } finally { recordButton.disabled = false; }
+      });
+      q('[data-sound-midi]').addEventListener('change', async event => {
+        const file = event.target.files?.[0]; event.target.value = '';
+        if (!file) return;
+        const generation = ++loadGeneration; projectLoadGeneration++; aiGeneration++; aiController?.abort();
+        try {
+          if (file.size > 2_000_000) throw new Error('El archivo MIDI supera el límite de 2 MB.');
+          const composition = importarMidi(new Uint8Array(await file.arrayBuffer()));
+          const added = await addComposition(composition, { current: () => generation === loadGeneration });
+          if (added) app.toast(t('MIDI importado y sintetizado como pistas.'));
+        } catch (error) { if (generation === loadGeneration) app.toast(error.message || t('No se pudo importar el MIDI.')); }
+      });
+      midiExportButton.addEventListener('click', () => {
+        try {
+          const composition = {
+            title: projectTitle, tempo,
+            tracks: tracks.filter(track => track.midi?.notes?.length).map(track => ({ name: track.name, wave: track.midi.wave, notes: track.midi.notes }))
+          };
+          descargar(exportarMidi(composition), `${nombreSeguro(projectTitle, 'composicion').replace(/\s+/g, '-')}.mid`, 'audio/midi');
+        } catch (error) { app.toast(error.message || t('No se pudo exportar el MIDI.')); }
       });
       q('[data-sound-file]').addEventListener('change', async event => {
         const file = event.target.files?.[0]; event.target.value = '';
@@ -648,49 +840,80 @@ export default {
         else app.toast(t('NoduStudio AI no está disponible en este momento.'));
       });
       q('[data-sound-ai]').addEventListener('click', () => { q('[data-sound-ai-panel]').hidden = !q('[data-sound-ai-panel]').hidden; });
+      q('[data-sound-ai-catalog]').addEventListener('click', () => app.navigate('ia?scope=sound&tab=catalog'));
+      const arrangementButton = q('[data-sound-ai-submit]'), audioButton = q('[data-sound-ai-audio]');
+      const generationButtons = [arrangementButton, audioButton];
+      const mostrarErrorIA = error => {
+        const rawMessage = error?.name === 'AbortError' || /tardó demasiado/.test(error?.message || '')
+          ? 'La generación de IA tardó demasiado.'
+          : error.message || 'No se pudo generar la composición.';
+        aiStatus.textContent = t(rawMessage);
+        if (/Configura una clave/.test(rawMessage) && app.has('ia')) {
+          aiStatus.append(document.createTextNode(' '));
+          const configure = document.createElement('button');
+          configure.type = 'button'; configure.className = 'btn btn-ghost'; configure.textContent = t('Configurar IA');
+          configure.addEventListener('click', () => app.use('ia').abrirProducto('sound'), { once: true });
+          aiStatus.append(configure);
+        }
+      };
       const generateAI = async event => {
         event.preventDefault();
         const prompt = q('[data-sound-ai-prompt]').value.trim();
         if (!prompt) { aiStatus.textContent = t('Describe la composición que quieres generar.'); return; }
         if (!app.has('ia')) { aiStatus.textContent = t('NoduStudio AI no está disponible en este momento.'); return; }
-        const button = q('[data-sound-ai]');
+        aiController?.abort();
         const generation = ++aiGeneration;
-        button.disabled = true; aiStatus.textContent = t('La IA está componiendo; la síntesis se realizará en tu navegador.');
+        generationButtons.forEach(button => { button.disabled = true; });
+        aiStatus.textContent = t('La IA está componiendo; la síntesis se realizará en tu navegador.');
         const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 90_000);
         aiController = controller;
         try {
-          const result = await app.use('ia').generarComposicionSound(prompt, { signal: controller.signal });
+          const result = await app.use('ia').generarComposicionSound(prompt, { signal: controller.signal, validar: validarComposicionMusical });
           if (generation !== aiGeneration) return;
-          const composition = validarComposicionMusical(result.project);
-          if (tracks.length + composition.tracks.length > MAX_TRACKS) throw new Error(`La composición necesita ${composition.tracks.length} espacios de pista; elimina alguna pista antes.`);
-          const rendered = await synthesizeNoteTracks(ensureContext(), composition);
-          if (generation !== aiGeneration) return;
-          rendered.tracks.forEach(track => {
-            track.ai = { provider: result.proveedor, model: result.modelo, prompt: prompt.slice(0, 500) };
-            addTrack(track, { render: false });
-          });
-          projectTitle = nombreSeguro(composition.title, 'Composición IA');
-          q('[data-sound-title]').value = projectTitle; tempo = composition.tempo; q('[data-sound-tempo]').value = String(tempo);
-          renderTracks(); aiStatus.textContent = t('Pistas sintetizadas y añadidas al proyecto.');
+          const composition = await addComposition(result.project, { proveedor: result.proveedor, modelo: result.modelo, prompt, current: () => generation === aiGeneration });
+          if (!composition) return;
+          aiStatus.textContent = t('Arreglo guardado en el catálogo IA y sintetizado como pistas.');
           q('[data-sound-ai-prompt]').value = '';
         } catch (error) {
           if (generation !== aiGeneration) return;
-          const rawMessage = error?.name === 'AbortError' || /tardó demasiado/.test(error?.message || '')
-            ? 'La generación de IA tardó demasiado.'
-            : error.message || 'No se pudo generar la composición.';
-          const message = t(rawMessage);
-          aiStatus.textContent = message;
-          if (rawMessage.includes('Configura una clave API') && app.has('ia')) {
-            aiStatus.textContent = `${message} `;
-            const configure = document.createElement('button');
-            configure.type = 'button'; configure.className = 'btn btn-ghost'; configure.textContent = t('Configurar IA');
-            configure.addEventListener('click', () => app.use('ia').abrirProducto('sound'), { once: true });
-            aiStatus.append(configure);
-          }
+          mostrarErrorIA(error);
         } finally {
           clearTimeout(timeout);
           if (aiController === controller) aiController = null;
-          button.disabled = false;
+          if (generation === aiGeneration) generationButtons.forEach(button => { button.disabled = false; });
+        }
+      };
+      const generateAudioAI = async event => {
+        event.preventDefault();
+        const prompt = q('[data-sound-ai-prompt]').value.trim();
+        if (!prompt) { aiStatus.textContent = t('Describe la composición que quieres generar.'); return; }
+        if (!app.has('ia')) { aiStatus.textContent = t('NoduStudio AI no está disponible en este momento.'); return; }
+        aiController?.abort();
+        const generation = ++aiGeneration;
+        generationButtons.forEach(button => { button.disabled = true; });
+        aiStatus.textContent = t('Generando audio musical real; puede tardar y consumir saldo del proveedor…');
+        const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 180_000);
+        aiController = controller;
+        try {
+          const result = await app.use('ia').generarAudioSound(prompt, {
+            signal: controller.signal,
+            duracionMs: Number(q('[data-sound-ai-duration]').value),
+            instrumental: q('[data-sound-ai-instrumental]').checked
+          });
+          if (generation !== aiGeneration) return;
+          await addGeneratedAudio(result.audioBlob, prompt.slice(0, 80), {
+            provider: result.proveedor, model: result.modelo, prompt: prompt.slice(0, 500)
+          });
+          if (generation !== aiGeneration) return;
+          aiStatus.textContent = t('Audio real guardado en el catálogo IA y añadido al proyecto.');
+          q('[data-sound-ai-prompt]').value = '';
+        } catch (error) {
+          if (generation !== aiGeneration) return;
+          mostrarErrorIA(error);
+        } finally {
+          clearTimeout(timeout);
+          if (aiController === controller) aiController = null;
+          if (generation === aiGeneration) generationButtons.forEach(button => { button.disabled = false; });
         }
       };
       q('[data-sound-ai-prompt]').addEventListener('keydown', event => {
@@ -698,6 +921,7 @@ export default {
       });
       q('[data-sound-ai-panel]').addEventListener('click', event => {
         if (event.target.closest('[data-sound-ai-submit]')) generateAI(event);
+        if (event.target.closest('[data-sound-ai-audio]')) generateAudioAI(event);
       });
       el.addEventListener('click', event => {
         if (event.target.closest('[data-sound-selection-delete]')) {
@@ -772,7 +996,7 @@ export default {
         const track = tracks.find(item => item.id === card.dataset.soundTrack);
         if (!track) return;
         const control = event.target;
-        if (control.matches('[data-track-position], [data-track-trim-start], [data-track-trim-end]') && playing) {
+        if (control.matches('[data-track-position], [data-track-trim-start], [data-track-trim-end], [data-track-reverb], [data-track-delay], [data-track-distortion]') && playing) {
           resumeAfterEdit = pauseAtCursor() || resumeAfterEdit;
         }
         if (control.matches('[data-track-name]')) track.name = nombreSeguro(control.value, 'Pista');
@@ -784,6 +1008,9 @@ export default {
         else if (control.matches('[data-track-gain]')) { track.gain = Number(control.value); programarGananciaActiva(track); }
         else if (control.matches('[data-track-pan]')) { track.pan = Number(control.value); if (track.activePanner) track.activePanner.pan.value = track.pan; }
         else if (control.matches('[data-track-cutoff]')) { track.cutoff = Number(control.value); if (track.activeFilter) track.activeFilter.frequency.value = track.cutoff; }
+        else if (control.matches('[data-track-reverb]')) track.reverb = Number(control.value);
+        else if (control.matches('[data-track-delay]')) track.delay = Number(control.value);
+        else if (control.matches('[data-track-distortion]')) track.distortion = Number(control.value);
         else if (control.matches('[data-track-fade-in]')) { track.fadeIn = Number(control.value); programarGananciaActiva(track); }
         else if (control.matches('[data-track-fade-out]')) { track.fadeOut = Number(control.value); programarGananciaActiva(track); }
         else if (control.matches('[data-track-trim-start]')) track.trimStart = Math.min(Number(control.value), track.trimEnd - .01);
@@ -792,6 +1019,9 @@ export default {
         if (output) output.textContent = control.matches('[data-track-cutoff]') ? `${Math.round(track.cutoff)} Hz`
           : control.matches('[data-track-pan]') ? track.pan < 0 ? `L ${Math.round(-track.pan * 100)}` : track.pan > 0 ? `R ${Math.round(track.pan * 100)}` : 'C'
           : control.matches('[data-track-position]') ? segundosPreciso(track.start)
+          : control.matches('[data-track-reverb]') ? `${Math.round(track.reverb * 100)}%`
+          : control.matches('[data-track-delay]') ? `${Math.round(track.delay * 100)}%`
+          : control.matches('[data-track-distortion]') ? `${Math.round(track.distortion * 100)}%`
           : control.matches('[data-track-trim-start], [data-track-trim-end], [data-track-fade-in], [data-track-fade-out]') ? segundosPreciso(Number(control.value)) : output.textContent;
         if (control.matches('[data-track-trim-start]')) control.value = String(track.trimStart);
         if (control.matches('[data-track-trim-end]')) control.value = String(track.trimEnd);
@@ -828,7 +1058,7 @@ export default {
           track.filter = event.target.value;
           if (track.activeFilter) track.activeFilter.type = track.filter;
           if (resume) startTransport();
-        } else if (resumeAfterEdit && track && event.target.matches('[data-track-position], [data-track-trim-start], [data-track-trim-end]')) {
+        } else if (resumeAfterEdit && track && event.target.matches('[data-track-position], [data-track-trim-start], [data-track-trim-end], [data-track-reverb], [data-track-delay], [data-track-distortion]')) {
           resumeAfterEdit = false;
           startTransport();
         }
@@ -862,8 +1092,28 @@ export default {
       });
       addEventListener('resize', renderTracks, { passive: true });
       renderTracks();
+      const loadAICreation = async () => {
+        const audioId = ctx?.q?.audioId, compositionId = ctx?.q?.compositionId, id = audioId || compositionId;
+        if (!id) return;
+        try {
+          const records = await datos.kvGet('ai_catalog_sound_v1', []);
+          const record = Array.isArray(records) ? records.find(item => item?.id === id && item?.scope === 'sound') : null;
+          if (!record) throw new Error('No se encontró esa creación musical en el catálogo local.');
+          if (audioId && record.type === 'audio' && record.audioBlob instanceof Blob) {
+            await addGeneratedAudio(record.audioBlob, record.title, { provider: record.provider, model: record.model, prompt: record.prompt });
+          } else if (compositionId && record.type === 'composition') {
+            await addComposition(record.composition, { proveedor: record.provider, modelo: record.model, prompt: record.prompt });
+          } else throw new Error('La creación del catálogo no tiene un formato compatible.');
+          app.toast(t('Creación musical añadida a Sound.'));
+        } catch (error) { app.toast(error.message || t('No se pudo cargar la creación del catálogo.')); }
+      };
+      await loadAICreation();
       return () => {
+        routeActive = false;
         loadGeneration++; projectLoadGeneration++; aiGeneration++; aiController?.abort();
+        if (recorder?.state === 'recording') recorder.stop();
+        clearTimeout(recordingTimeout);
+        recordingStream?.getTracks().forEach(track => track.stop()); recordingStream = null;
         stopTransport();
         selectedTracks.clear();
         document.removeEventListener('keydown', shortcutHandler);

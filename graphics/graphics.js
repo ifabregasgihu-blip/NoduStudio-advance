@@ -1387,9 +1387,9 @@ export default {
 
       if (routeCtx?.params?.[0] === 'example' && routeCtx.params[1]) await loadVisualExample(routeCtx.params[1]);
       if (routeCtx?.q?.imageId) {
-        const requestedScope = ['ide', 'graphics', 'ai'].includes(routeCtx.q.scope) ? routeCtx.q.scope : null;
+        const requestedScope = ['ide', 'graphics', 'ai', 'sound'].includes(routeCtx.q.scope) ? routeCtx.q.scope : null;
         let asset = null;
-        for (const scope of requestedScope ? [requestedScope] : ['ide', 'graphics', 'ai']) {
+        for (const scope of requestedScope ? [requestedScope] : ['ide', 'graphics', 'ai', 'sound']) {
           const catalog = await datos.kvGet(`ai_catalog_${scope}_v1`, []);
           asset = Array.isArray(catalog) ? catalog.find(item => item?.id === routeCtx.q.imageId && item?.type === 'image') : null;
           if (asset) break;

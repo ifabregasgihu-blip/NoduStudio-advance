@@ -1,6 +1,6 @@
 # NoduStudio Suite
 
-NoduStudio Suite reúne el Launcher, NoduStudio IDE, Graphics, Labs y AI en una aplicación web estática. Desde el Launcher se abren los productos disponibles, se revisan las novedades y se gestionan los archivos locales. Sound y otras capacidades de Engine siguen anunciados como próximos.
+NoduStudio Suite reúne el Launcher, NoduStudio IDE, Graphics, Labs, AI y Sound en una aplicación web estática. Desde el Launcher se abren los productos disponibles, se revisan las novedades y se gestionan los archivos locales.
 
 ## Ejecutar
 
@@ -19,7 +19,7 @@ Abre <http://localhost:8000>. Para la configuración de Firebase, publicación y
 - **Graphics:** lienzo por capas, editor web aislado, herramientas visuales, importación/exportación, editor Fabric.js y conexión opcional con Photopea. Los puntos de recuperación incluyen el lienzo por capas y el editor web; son locales y no incluyen el documento separado de Fabric.js.
 - **Labs:** auditoría multipágina, comprobaciones exportables, preflight, perfiles de release, estado de despliegues, paquetes firmados entre proyectos y confianza/revocación local de firmantes. Labs es **0.4.0 Alpha**; consulta [`LEEME.md`](LEEME.md) antes de publicar, importar o firmar paquetes.
 - **AI:** consultas a OpenAI, Anthropic y Google con una clave API propia. Las peticiones se envían directamente al proveedor; consulta la guía para conocer el tratamiento de claves, contexto y costes.
-- **Sound:** estudio multipista local en Alpha para importar, recortar y mezclar audio; ajustar volumen, panorama, filtros y fundidos; alinear clips a la cuadrícula de tempo; seleccionar, duplicar y reordenar pistas; guardar proyectos `.nodusound` localmente o como archivo ZIP; y exportar mezclas, selecciones o pistas a WAV. Atajos: espacio reproduce/pausa, Ctrl/Cmd+S guarda localmente y Ctrl/Cmd+E exporta la mezcla. NoduStudio AI puede devolver arreglos estructurados que se sintetizan localmente usando la clave temporal ya configurada para Sound. Esa función genera notas/síntesis de oscilador, no audio grabado ni generación musical de un modelo de audio. Los archivos no se suben automáticamente.
+- **Sound:** estudio multipista local en Alpha para importar, recortar, grabar y mezclar audio; ajustar volumen, panorama, filtros, reverb, eco, distorsión y fundidos; alinear clips al tempo; seleccionar, duplicar y reordenar pistas; guardar proyectos `.nodusound` localmente o como ZIP; e importar/exportar MIDI Standard (formatos 0/1, hasta cuatro pistas musicales, 64 notas por pista y 32 beats). Exporta mezclas, selecciones o pistas a WAV. Atajos: espacio reproduce/pausa, Ctrl/Cmd+S guarda localmente y Ctrl/Cmd+E exporta la mezcla. NoduStudio AI puede crear arreglos MIDI sintetizados localmente y catalogarlos; también se puede generar música con ElevenLabs Music (`music_v1`/`music_v2`), añadir el MP3 al proyecto y guardarlo en el catálogo local de AI. Para esta generación se requiere una clave de ElevenLabs guardada solo en memoria de la pestaña; el prompt y las solicitudes se envían a ElevenLabs y pueden tener coste. Las pistas grabadas y el catálogo de audio se conservan localmente en el navegador.
 
 El foro y la biblioteca son compartidos. Las conexiones externas que no estén implementadas se muestran como información y enlaces; la app no simula su autenticación.
 

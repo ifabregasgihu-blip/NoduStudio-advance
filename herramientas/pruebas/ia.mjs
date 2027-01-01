@@ -1,10 +1,33 @@
-import { PROVEEDORES, CONECTORES, crearPeticion, crearPeticionImagen, consultarImagen, extraerTexto, consultarProveedor } from '../../ia/asistente.js';
+import { PROVEEDORES, MUSIC_PROVIDERS, CONECTORES, crearPeticion, crearPeticionImagen, crearPeticionMusica, consultarImagen, consultarMusica, extraerTexto, consultarProveedor } from '../../ia/asistente.js';
 import asistenteMod from '../../ia/asistente.js';
 
 let ok = 0;
 const T = (cond, msg) => { if (!cond) { console.error('FALLA:', msg); process.exitCode = 1; } else ok++; };
 const clave = 'user-key-example';
 T(CONECTORES.length >= 30 && new Set(CONECTORES.map(item => item.id)).size === CONECTORES.length, 'catálogo: contiene al menos 30 conectores con identificadores únicos');
+const musicRequest = crearPeticionMusica({ clave, mensaje: 'Cinematic piano', modelo: 'music_v2', duracionMs: 30_000, instrumental: true });
+const musicBody = JSON.parse(musicRequest.options.body);
+T(MUSIC_PROVIDERS.elevenlabs.modelos.includes(musicBody.model_id) &&
+  musicRequest.url === 'https://api.elevenlabs.io/v1/music/compose?output_format=mp3_44100_128' &&
+  musicRequest.options.headers['xi-api-key'] === clave && !musicRequest.url.includes(clave) &&
+  !musicRequest.options.body.includes(clave) && musicBody.music_length_ms === 30_000 &&
+  musicBody.force_instrumental === true,
+  'ElevenLabs Music: crea una petición de audio segura, modelada y con formato/duración seleccionados');
+let musicRejected = false;
+try { crearPeticionMusica({ clave, mensaje: 'test', modelo: 'unknown' }); } catch { musicRejected = true; }
+T(musicRejected, 'ElevenLabs Music: rechaza un modelo desconocido');
+musicRejected = false;
+try { crearPeticionMusica({ clave, mensaje: 'test', duracionMs: 2 }); } catch { musicRejected = true; }
+T(musicRejected, 'ElevenLabs Music: valida límites de duración');
+const musicBlob = await consultarMusica({ clave, mensaje: 'Cinematic piano' }, async () => ({
+  ok: true, headers: { get: () => 'audio/mpeg' }, arrayBuffer: async () => new Uint8Array([0x49, 0x44, 0x33]).buffer
+}));
+T(musicBlob instanceof Blob && musicBlob.type === 'audio/mpeg' && musicBlob.size === 3,
+  'ElevenLabs Music: recibe y devuelve audio binario local');
+musicRejected = false;
+try { await consultarMusica({ clave, mensaje: 'test' }, async () => ({ ok: true, headers: { get: () => 'text/html' }, arrayBuffer: async () => new ArrayBuffer(4) })); }
+catch (error) { musicRejected = /formato de audio/.test(error.message); }
+T(musicRejected, 'ElevenLabs Music: rechaza respuestas que no son audio');
 const respuesta = {
   openai: { output: [{ content: [{ type: 'output_text', text: 'OpenAI OK' }] }] },
   anthropic: { content: [{ type: 'text', text: 'Claude OK' }] },
