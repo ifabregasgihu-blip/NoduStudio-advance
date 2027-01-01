@@ -97,6 +97,7 @@ export default {
   init(app) {
     const t = key => app.use('idiomas').T(key);
     const labsApi = app.use('engine').api('labs');
+    const projectTools = app.use('engine').api('projects');
 
     async function pantalla(el, ctx = {}) {
       let projects;
@@ -117,6 +118,13 @@ export default {
           <label class="labs-project-select">${esc(t('Proyecto web'))}<select class="campo" data-labs-project ${projects.length ? '' : 'disabled'}>${projects.length ? projects.map(project => `<option value="${esc(project.id)}" ${project.id === selectedId ? 'selected' : ''}>${esc(project.name)} · ${project.files} ${esc(t('archivos'))}</option>`).join('') : `<option value="">${esc(t('No hay proyectos web. Crea uno desde NoduStudio IDE.'))}</option>`}</select></label>
           <div class="labs-actions"><button class="btn btn-primario" type="button" data-labs-audit ${projects.length ? '' : 'disabled'}>${esc(t('Analizar proyecto'))}</button><button class="btn" type="button" data-labs-preview ${projects.length ? '' : 'disabled'}>${esc(t('Abrir vista previa'))}</button><button class="btn" type="button" data-labs-ai disabled>${esc(t('Revisar informe con NoduStudio AI'))}</button></div><p class="labs-disclosure">${esc(t('Al abrir NoduStudio AI se comparte solo el nombre del proyecto y este informe (errores y avisos), no el código fuente. La consulta no se envía hasta que la revises y la envíes desde AI.'))}</p>
           <p class="labs-status" data-labs-status role="status" aria-live="polite">${esc(t('Analiza el proyecto para ver los resultados y habilitar la publicación.'))}</p>
+        </section>
+        <section class="labs-project-card labs-project-tools" aria-labelledby="labs-project-tools-title">
+          <div class="labs-section-head"><div><p class="labs-kicker">${esc(t('GESTIÓN DEL PROYECTO'))}</p><h2 id="labs-project-tools-title">${esc(t('Inventario y herramientas del proyecto'))}</h2></div></div>
+          <p class="labs-disclosure">${esc(t('Estas herramientas solo inspeccionan y modifican el proyecto que eliges en este dispositivo. No administran cuentas, servicios ni la configuración interna de NoduStudio.'))}</p>
+          <div class="labs-project-overview" data-labs-project-overview role="status" aria-live="polite">${esc(t('Cargando inventario del proyecto…'))}</div>
+          <div class="labs-actions"><button class="btn" type="button" data-project-open-engine ${projects.length ? '' : 'disabled'}>${esc(t('Abrir en NoduStudio Engine'))}</button><button class="btn" type="button" data-project-export ${projects.length ? '' : 'disabled'}>${esc(t('Exportar artefacto ZIP'))}</button><button class="btn" type="button" data-project-duplicate ${projects.length ? '' : 'disabled'}>${esc(t('Duplicar proyecto'))}</button></div>
+          <p class="labs-provider-status" data-project-tools-status role="status" aria-live="polite"></p>
         </section>
         <section class="labs-project-card labs-checks" aria-labelledby="labs-checks-title"><div class="labs-section-head"><div><p class="labs-kicker">${esc(t('REVISIÓN ESTÁTICA'))}</p><h2 id="labs-checks-title">${esc(t('Pruebas guardadas del proyecto'))}</h2></div></div><p class="labs-disclosure">${esc(t('Las comprobaciones guardadas son literales: buscan texto en archivos y no ejecutan código.'))}</p><form class="labs-check-form" data-labs-check-form><label>${esc(t('Nombre de la comprobación'))}<input class="campo" name="name" maxlength="80" required></label><label>${esc(t('Archivo'))}<select class="campo" name="path" data-labs-check-path required><option value="">${esc(t('Analiza el proyecto para ver los resultados y habilitar la publicación.'))}</option></select></label><label>${esc(t('Debe contener (opcional)'))}<input class="campo" name="mustContain" maxlength="200"></label><label>${esc(t('No debe contener (opcional)'))}<input class="campo" name="mustNotContain" maxlength="200"></label><button class="btn" type="submit" data-labs-check-save>${esc(t('Guardar comprobación'))}</button></form><div class="labs-actions"><button class="btn" type="button" data-checks-export>${esc(t('Exportar suite de pruebas'))}</button><label class="labs-file-button">${esc(t('Importar suite de pruebas'))}<input class="campo" data-checks-file type="file" accept=".nschecks.json,.json,application/json"></label><button class="btn" type="button" data-checks-import disabled>${esc(t('Añadir suite al proyecto'))}</button></div><p class="labs-provider-status" data-checks-status role="status"></p><ul class="labs-history-list" data-labs-check-list><li>${esc(t('No hay comprobaciones guardadas.'))}</li></ul></section>
         <section class="labs-report" data-labs-report hidden aria-labelledby="labs-report-title"><div class="labs-section-head"><div><p class="labs-kicker">${esc(t('REVISIÓN ESTÁTICA'))}</p><h2 id="labs-report-title">${esc(t('Informe del proyecto'))}</h2></div><span class="labs-counts" data-labs-counts></span></div><p class="labs-pages" data-labs-pages></p><ul class="labs-issues" data-labs-issues></ul></section>
@@ -141,6 +149,7 @@ export default {
       const $ = selector => el.querySelector(selector);
       const status = $('[data-labs-status]');
       const select = $('[data-labs-project]');
+      const projectOverview = $('[data-labs-project-overview]');
       const reportPanel = $('[data-labs-report]');
       const auditButton = $('[data-labs-audit]');
       const previewButton = $('[data-labs-preview]');
@@ -152,6 +161,15 @@ export default {
       const providerStatus = (name, message, url = '', links = []) => publishLink($(`[data-${name}-status]`), message, url, t, links);
       const setBusy = (button, busy, message = '') => { button.disabled = busy; if (message) status.textContent = t(message); };
       const getProject = () => projects.find(project => project.id === selectedId);
+      const refreshProjectOverview = async () => {
+        if (!selectedId) { projectOverview.textContent = t('No hay ningún proyecto seleccionado.'); return; }
+        projectOverview.textContent = t('Cargando inventario del proyecto…');
+        try {
+          const info = await projectTools.overview(selectedId);
+          projectOverview.innerHTML = `<div class="labs-project-metrics"><span><b>${info.files}</b>${esc(t('archivos'))}</span><span><b>${(info.bytes / 1024).toFixed(1)} KB</b>${esc(t('Tamaño local'))}</span><span><b>${info.scene.entities}</b>${esc(t('Entidades de escena'))}</span><span><b>${info.scene.valid ? esc(t('Listo')) : esc(t('Revisar escena'))}</b>${esc(t(info.engine ? 'Proyecto Engine' : 'Proyecto web'))}</span></div><p>${esc(t('Archivo principal'))}: <code>${esc(info.principal)}</code> · ${esc(t(info.principalExists ? 'Existe' : 'No encontrado'))}</p>${!info.scene.valid ? `<p role="alert">${esc(t(info.scene.message || 'La escena necesita revisión.'))}</p>` : ''}<ul class="labs-project-extensions">${Object.entries(info.counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([extension, count]) => `<li><code>${esc(extension)}</code><span>${count}</span></li>`).join('')}</ul>`;
+        } catch (error) { projectOverview.textContent = error.message || t('No se pudo cargar el inventario del proyecto.'); }
+      };
+      const setProjectToolStatus = value => { $('[data-project-tools-status]').textContent = t(value); };
       const releaseData = provider => {
         const version = $('[data-release-version]').value.trim();
         if (!version) return null;
@@ -768,9 +786,24 @@ export default {
       };
 
       const click = event => {
-        const action = event.target.closest('[data-labs-audit], [data-labs-preview], [data-labs-ai], [data-netlify-create], [data-netlify-publish], [data-github-publish], [data-netlify-status-check], [data-github-status-check], [data-labs-width], [data-labs-check-delete], [data-labs-restore], [data-signing-create], [data-signing-unlock], [data-package-sign], [data-package-verify], [data-package-install], [data-license-sign], [data-license-verify], [data-trust-add], [data-trust-revoke], [data-trust-forget], [data-release-save], [data-release-delete], [data-checks-export], [data-checks-import], [data-deploy-status]');
+        const action = event.target.closest('[data-labs-audit], [data-labs-preview], [data-labs-ai], [data-netlify-create], [data-netlify-publish], [data-github-publish], [data-netlify-status-check], [data-github-status-check], [data-labs-width], [data-labs-check-delete], [data-labs-restore], [data-signing-create], [data-signing-unlock], [data-package-sign], [data-package-verify], [data-package-install], [data-license-sign], [data-license-verify], [data-trust-add], [data-trust-revoke], [data-trust-forget], [data-release-save], [data-release-delete], [data-checks-export], [data-checks-import], [data-deploy-status], [data-project-open-engine], [data-project-export], [data-project-duplicate]');
         if (!action) return;
-        if (action.hasAttribute('data-labs-audit')) runAudit();
+        if (action.hasAttribute('data-project-open-engine')) location.hash = `#/engine?project=${encodeURIComponent(selectedId)}`;
+        else if (action.hasAttribute('data-project-export')) {
+          action.disabled = true;
+          projectTools.exportProject(selectedId).then(result => app.use('archivos').entregar(result.name, result.bytes))
+            .then(() => setProjectToolStatus('ZIP del proyecto exportado.'))
+            .catch(error => setProjectToolStatus(error.message || 'No se pudo exportar el proyecto.'))
+            .finally(() => { action.disabled = false; });
+        } else if (action.hasAttribute('data-project-duplicate')) {
+          action.disabled = true;
+          projectTools.duplicate(selectedId).then(async id => {
+            projects = await labsApi.projects();
+            select.innerHTML = projects.map(project => `<option value="${esc(project.id)}" ${project.id === selectedId ? 'selected' : ''}>${esc(project.name)} · ${project.files} ${esc(t('archivos'))}</option>`).join('');
+            setProjectToolStatus('Proyecto duplicado en este dispositivo.');
+          }).catch(error => setProjectToolStatus(error.message || 'No se pudo duplicar el proyecto.'))
+            .finally(() => { action.disabled = false; });
+        } else if (action.hasAttribute('data-labs-audit')) runAudit();
         else if (action.hasAttribute('data-labs-preview')) openPreview();
         else if (action.hasAttribute('data-labs-ai')) {
           const context = auditContext();
@@ -874,6 +907,7 @@ export default {
         importedCheckSuite = null;
         verifiedPackage = null;
         updatePackageButtons();
+        refreshProjectOverview();
       };
       const submit = event => {
         if (event.target !== $('[data-labs-check-form]')) return;
@@ -889,6 +923,7 @@ export default {
       el.addEventListener('change', change);
       el.addEventListener('submit', submit);
       renderChecks();
+      refreshProjectOverview();
       refreshHistory();
       renderTrustedSigners();
       renderReleaseProfiles();

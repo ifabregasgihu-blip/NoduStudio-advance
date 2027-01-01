@@ -1,11 +1,12 @@
-export const LABS_VERSION = '0.4.0 Alpha';
+export const LABS_VERSION = '0.5.0 Alpha';
 export const LABS_CHANGES = {
   added: [
     'Los firmantes de paquetes pueden marcarse como confiables o revocados localmente solo después de comprobar su huella SHA-256 por un canal independiente.',
     'Los paquetes firmados se pueden verificar e importar en otro proyecto web sin sobrescribir archivos existentes; la importación exige una firma válida y un firmante localmente confiable.',
     'Las comprobaciones de texto del proyecto se exportan e importan como suites JSON validadas; no ejecutan JavaScript arbitrario.',
     'Los perfiles locales reúnen proveedor, destino, entorno, canal y versión SemVer sin guardar tokens; la metadata de release queda cubierta por la firma del paquete.',
-    'El historial local registra consultas explícitas del estado de publicaciones con estado resumido, detalle breve y enlace HTTPS; las credenciales se vuelven a solicitar y no se guardan.'
+    'El historial local registra consultas explícitas del estado de publicaciones con estado resumido, detalle breve y enlace HTTPS; las credenciales se vuelven a solicitar y no se guardan.',
+    'Cada proyecto tiene inventario de archivos, comprobación de escena, exportación de artefactos ZIP, duplicado local y acceso a Engine.'
   ],
   fixed: [
     'La publicación con metadatos de release bloquea la acción si el proveedor del perfil no coincide con el destino seleccionado.'

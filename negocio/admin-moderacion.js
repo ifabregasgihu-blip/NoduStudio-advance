@@ -19,9 +19,10 @@ export const parseRef = ref => { const [col, id] = String(ref || '').split('/');
 const corto = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; }, fecha = ts => new Date(Number(ts) || 0).toLocaleString();
 
 export default {
-  name: 'moderacion', deps: ['datos', 'muroforo'],
+  name: 'moderacion', deps: ['datos', 'muroforo', 'engine'],
   init(app) {
     const datos = app.use('datos'), mf = () => app.use('muroforo'), ui = () => (app.has('ui') ? app.use('ui') : null), ico = n => (ui() ? ui().ico(n) : '');
+    const projectTools = app.use('engine').api('projects');
     const yo = () => (app.has('cuenta') ? app.use('cuenta').usuario() : null), esAdmin = () => !!yo()?.admin;
     const fb = () => datos.firebase(true);
     async function denuncias() {
@@ -56,18 +57,32 @@ export default {
           <footer class="rec-acc">${x.post ? `<button class="btn btn-peligro" data-a="elim">Eliminar contenido</button><button class="btn" data-a="susp" data-u="${esc(x.post.uid)}">Suspender autor</button>` : ''}<button class="btn" data-a="desc">Descartar denuncia</button></footer></article>`;
         if (pes === 'c') return `<article class="post" data-id="${esc(x.id)}"><header><b>${esc({ bug: 'Problema', idea: 'Idea', otro: 'Otro' }[x.tipo] || x.tipo)}</b><span class="chip ${x.estado === 'nuevo' ? 'on' : ''}">${esc(x.estado)}</span><small>${esc(fecha(x.ts))} · ${esc(x.name || corto(x.uid, 10))}</small></header><p class="desc">${esc(x.texto)}</p>${x.correo ? `<small class="tags">Responder a: ${esc(x.correo)}</small>` : ''}${x.tec ? `<details><summary>Datos técnicos</summary><pre class="codigo">${esc(Object.entries(x.tec).map(([k, v]) => `${k}: ${v}`).join('\n'))}</pre></details>` : ''}<footer class="rec-acc"><button class="btn" data-a="cv">Visto</button><button class="btn" data-a="cr">Resuelto</button><button class="btn btn-peligro" data-a="cd">Eliminar</button></footer></article>`;
         if (pes === 'r') return `<article class="post" data-id="${esc(x.id)}" data-col="${esc(x.col)}">${contenido(x)}<footer class="rec-acc"><button class="btn btn-peligro" data-a="elim2">Eliminar</button><button class="btn" data-a="susp" data-u="${esc(x.uid)}">Suspender autor</button></footer></article>`;
+        if (pes === 'p') return `<article class="post admin-project" data-id="${esc(x.id)}"><header><b>${esc(x.name)}</b><small>${x.files} archivos · ${(x.bytes / 1024).toFixed(1)} KB · ${x.engineReady ? 'Engine' : 'Web'}</small></header><p class="desc">Proyecto local de este dispositivo · Escena: ${esc(x.sceneStatus)}</p><footer class="rec-acc"><button class="btn" data-a="engine">Abrir Engine</button><button class="btn" data-a="labs">Abrir Labs</button><button class="btn" data-a="export-project">Exportar ZIP</button><button class="btn" data-a="duplicate-project">Duplicar</button></footer></article>`;
         return `<article class="post"><header><b>${esc(x.uid)}</b><small>${esc(fecha(x.ts))}</small></header><p class="desc">${esc(x.reason)}</p><footer class="rec-acc"><button class="btn" data-a="lev" data-u="${esc(x.uid)}">Levantar suspensión</button></footer></article>`;
       };
       const pinta = () => {
         const tab = (k, n) => `<button class="chip ${pes === k ? 'on' : ''}" data-tab="${k}">${n}</button>`;
-        el.innerHTML = `<section class="soc"><header class="soc-cab"><h1>Moderación</h1><nav class="ins-tabs">${tab('d', 'Denuncias')}${tab('r', 'Contenido reciente')}${tab('s', 'Suspendidos')}${tab('c', 'Comentarios')}</nav></header>
+        el.innerHTML = `<section class="soc"><header class="soc-cab"><h1>Moderación y proyectos</h1><nav class="ins-tabs">${tab('d', 'Denuncias')}${tab('r', 'Contenido reciente')}${tab('s', 'Suspendidos')}${tab('c', 'Comentarios')}${tab('p', 'Proyectos locales')}</nav></header>
+          ${pes === 'p' ? '<p class="sub">Herramientas limitadas a los proyectos guardados en este dispositivo. No muestra ni administra cuentas, servicios o configuración interna de NoduStudio.</p>' : ''}
           <div class="soc-lista">${error ? '<p class="vacio">No se pudo cargar (¿faltan las reglas o el índice?).</p>' : cargando ? '<p class="vacio">Cargando…</p>' : datosPes.map(fila).join('') || '<p class="vacio">No hay nada pendiente.</p>'}</div></section>`;
       };
-      const carga = async () => { cargando = true; error = false; pinta(); try { datosPes = pes === 'd' ? await denuncias() : pes === 'r' ? await recientes() : pes === 'c' ? await comentarios() : await suspendidos(); } catch (e) { console.warn('[moderacion]', e); error = true; } cargando = false; if (vivo) pinta(); };
+      const carga = async () => { cargando = true; error = false; pinta(); try { datosPes = pes === 'd' ? await denuncias() : pes === 'r' ? await recientes() : pes === 'c' ? await comentarios() : pes === 'p' ? await projectTools.list() : await suspendidos(); } catch (e) { console.warn('[moderacion]', e); error = true; } cargando = false; if (vivo) pinta(); };
       const click = async e => {
         const b = e.target.closest('button'); if (!b) return; const card = b.closest('.post'), x = card && datosPes.find(i => i.id === card.dataset.id), d = b.dataset;
         try {
           if (d.tab) { pes = d.tab; datosPes = []; carga(); }
+          else if (pes === 'p' && x && d.a === 'engine') location.hash = `#/engine?project=${encodeURIComponent(x.id)}`;
+          else if (pes === 'p' && x && d.a === 'labs') location.hash = `#/labs?project=${encodeURIComponent(x.id)}`;
+          else if (pes === 'p' && x && d.a === 'export-project') {
+            b.disabled = true;
+            try { const result = await projectTools.exportProject(x.id); await app.use('archivos').entregar(result.name, result.bytes); }
+            finally { b.disabled = false; }
+          }
+          else if (pes === 'p' && x && d.a === 'duplicate-project') {
+            b.disabled = true;
+            try { await projectTools.duplicate(x.id); await carga(); }
+            finally { b.disabled = false; }
+          }
           else if (d.a === 'desc' && x) { await descartar(x.id); app.toast('Denuncia descartada'); carga(); }
           else if ((d.a === 'elim' || d.a === 'elim2') && await ui()?.confirmar('¿Eliminar esta publicación con sus comentarios y likes?', 'Eliminar', true)) { await eliminarContenido(d.a === 'elim' ? x.post : x); app.toast('Contenido eliminado'); carga(); }
           else if (d.a === 'susp') { const r = await ui()?.dialogo({ titulo: 'Suspender cuenta', texto: 'No podrá publicar, comentar ni dar like.', campos: [{ id: 'm', label: 'Motivo' }], ok: 'Suspender', peligro: true }); if (r) { await suspender(d.u, r.m); app.toast('Cuenta suspendida'); } }

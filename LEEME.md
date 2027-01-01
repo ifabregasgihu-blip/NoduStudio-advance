@@ -78,7 +78,9 @@ Los documentos de más de 200.000 caracteres siguen siendo editables, pero el ed
 - La barra de modos se desplaza dentro de sí misma y los controles de dibujo y los selectores de color tienen un área táctil mayor.
 - El cambio está disponible en los ocho idiomas y no altera los ajustes ni documentos guardados.
 
-**Versión de NoduStudio Labs: 0.4.0 Alpha.** Además de las capacidades de análisis y publicación descritas abajo, Labs puede exportar e importar las comprobaciones literales de un proyecto como JSON versionado. La importación valida estructura, límites y rutas existentes, y las reglas continúan ejecutándose al analizar y al revisar una publicación; no se ejecuta código de suite arbitraria.
+**Versión de NoduStudio Labs: 0.5.0 Alpha.** Además de las capacidades de análisis y publicación descritas abajo, Labs puede exportar e importar las comprobaciones literales de un proyecto como JSON versionado. La importación valida estructura, límites y rutas existentes, y las reglas continúan ejecutándose al analizar y al revisar una publicación; no se ejecuta código de suite arbitraria. El inventario de cada proyecto web muestra archivos, tamaños y estado de escena, y permite abrir Engine, duplicar el proyecto o exportarlo como ZIP. La pestaña **Proyectos locales** de `/#admin` ofrece estas mismas acciones sobre los proyectos locales visibles en este dispositivo; no consulta proyectos de otras cuentas ni administra infraestructura de NoduStudio.
+
+**NoduStudio Engine 0.1.0 Alpha:** crea proyectos web con escenas 2D, edita y mueve entidades, configura jugador, sólidos, coleccionables, peligros y movimiento, e importa imágenes SVG/PNG/JPEG/WebP/GIF y audio compatible. Las escenas admiten hasta 64 entidades; cada recurso tiene un máximo de 1,5 MB y el catálogo del proyecto 8 MB. Los recursos gráficos se muestran en el editor y el runtime; los audios se pueden asociar a entidades y reproducir al recogerlas. Engine puede reutilizar audio del catálogo local de Sound, previsualizar el juego en un marco aislado y exportar un ZIP autónomo que ejecuta la escena como `index.html`. El runtime bloquea las conexiones de red y no ejecuta scripts arbitrarios. Los archivos de Engine se guardan como documentos locales del proyecto.
 
 **Canales y entrega controlada:** cada proyecto puede conservar hasta 20 perfiles locales con nombre, proveedor, destino, entorno (`production`, `staging` o `preview`), canal (`stable`, `beta` o `preview`) y versión SemVer. Los perfiles no guardan credenciales. Las etiquetas no crean por sí mismas aislamiento en Netlify o GitHub Pages: configura destinos distintos (por ejemplo, Site IDs de Netlify separados o repositorios GitHub separados) para separar entornos. Una publicación con versión se bloquea si el proveedor del perfil no coincide con el proveedor de destino elegido o si se intenta publicar el canal `preview` en `production`.
 
@@ -159,13 +161,13 @@ La app usa módulos de JavaScript (`import`). **Los navegadores no los cargan co
 2. Desde la consola puedes inspeccionar la app: `__app.use('datos').status()`, `__app.use('idiomas').faltan()` (textos sin traducir), `__app.routes`.
 3. Antes de subir cambios: `node herramientas/auditar.mjs` revisa imports, módulos, dependencias, variables CSS, sw.js y traducciones.
 
-## 3. Estructura (26 módulos activos y la librería ZIP)
+## 3. Estructura (27 módulos activos y la librería ZIP)
 - Raíz: `index.html` · `styles.css` · `main.js` (arranque, rutas, bus) · `lanzador.js` (Launcher y tarjetas) · `sw.js` (sin conexión) · `manifest.json` · `_redirects` · `_headers`
 - `plataforma/` datos (local + nube) · notificaciones (panel global y avisos de módulos) · zip (crear y leer ZIP, sin dependencias)
 - `cuenta/` cuenta (acceso y perfil) · legal (privacidad, términos, cookies, FAQ)
 - `ia/` asistente BYOK para APIs de OpenAI, Claude y Gemini; claves solo en memoria
 - `interfaz/` ui (navegación, menús, diálogos) · temas · idiomas (+ `i18n/` 7 diccionarios; español base) · movil
-- `editor/` ide · lenguajes · insertar · minimapa (librería)     `graphics/` editor visual, Fabric.js local, Photopea web y editor web     `labs/` diagnóstico, vista previa y publicación web     `engine/` registro de APIs separadas por producto (`apis/graphics.js`, `apis/labs.js`)
+- `editor/` ide · lenguajes · insertar · minimapa (librería)     `graphics/` editor visual, Fabric.js local, Photopea web y editor web     `labs/` diagnóstico, vista previa, publicación web y utilidades locales por proyecto     `engine/` editor/runtime 2D y APIs de proyectos, Graphics y Labs
 - `ejecucion/` ejecutar     `proyectos/` archivos · versiones · plazos · planificador local
 - `comunidad/` muro-foro     `biblioteca/` recursos (+ `datos/ejemplos.js`)     `negocio/` admin-moderacion (panel de administradores)     `ayuda/` comentarios (comentarios y reportes de problemas)
 - `servidor/` reglas e índices de Firestore (se publican en Firebase, no en Netlify)
@@ -175,7 +177,8 @@ La app usa módulos de JavaScript (`import`). **Los navegadores no los cargan co
 ### Graphics, Engine y notificaciones
 - En Graphics, la vista **Diseño gráfico** edita imágenes en capas; **Diseño web** ofrece HTML/CSS en vivo. Tailwind se carga desde CDN solo si se activa y requiere conexión. La vista previa usa un `iframe sandbox` sin acceso al origen de la app.
 - **Exportar proyecto ZIP** empaqueta las capas PNG y el espacio web; **Importar archivo ZIP** restaura ese formato con límites de tamaño y validación de rutas e imágenes. PNG/SVG siguen disponibles como exportaciones planas.
-- Los recursos SVG y las páginas web se guardan en el proyecto activo. `engine/engine.js` registra `graphics` de forma independiente; los futuros productos pueden añadir APIs sin mezclar su lógica con Graphics.
+- Los recursos SVG y las páginas web se guardan en el proyecto activo. `engine/engine.js` registra APIs separadas para Graphics, Labs y proyectos; Engine guarda `scene.json`, `assets.json` y sus metadatos en el proyecto web local.
+- Engine genera una vista previa aislada y un `index.html` autónomo al exportar un proyecto Engine; la Content Security Policy bloquea conexiones de red. El editor y runtime comparten el esquema de escena validado.
 - Un módulo puede publicar una notificación local compartida mediante `app.bus.emit('notif:publish', { modulo, texto, ruta })`; el Launcher agrega esos avisos y las notificaciones existentes de Social.
 - El foro y la biblioteca de ejemplos son los módulos compartidos `muroforo` y `recursos`, enlazados desde Graphics; no se duplican ni crean comunidades separadas por producto.
 

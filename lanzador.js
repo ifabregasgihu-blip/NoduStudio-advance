@@ -4,10 +4,11 @@ import { GRAPHICS_VERSION, GRAPHICS_CHANGES } from './graphics/metadata.js';
 import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { SOUND_VERSION, SOUND_CHANGES } from './sound/metadata.js';
+import { ENGINE_VERSION, ENGINE_CHANGES } from './engine/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.16 Beta';
+export const LAUNCHER_VERSION = '1.0.17 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -28,7 +29,8 @@ const LAUNCHER_CHANGES = {
     'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.',
     'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.',
     'Saludo festivo de Año Nuevo con brillo dorado en el Launcher y el acceso.',
-    'NoduStudio Sound incorpora proyectos multipista locales y composición guiada por IA.'
+    'NoduStudio Sound incorpora proyectos multipista locales y composición guiada por IA.',
+    'NoduStudio Engine crea juegos 2D con editor de escenas, recursos gráficos/audio, pruebas aisladas y exportación local.'
   ],
   fixed: [
     'Los fuegos artificiales se muestran encima del contenido sin bloquear controles, tanto en móvil como en escritorio.',
@@ -89,8 +91,12 @@ const PRODUCTS = [
   },
   {
     name: 'NoduStudio Engine',
-    description: 'Infraestructura de interoperabilidad que conecta productos compatibles y facilita el intercambio de recursos, proyectos y funcionalidades mediante APIs.',
-    icon: 'engine'
+    description: 'Crea escenas y juegos 2D, combina recursos de Graphics y Sound, prueba en un runtime aislado y exporta proyectos web.',
+    icon: 'engine',
+    available: true,
+    route: 'engine',
+    action: 'Abrir NoduStudio Engine',
+    version: ENGINE_VERSION
   }
 ];
 
@@ -112,7 +118,7 @@ function card(product, t) {
     ? `<span class="suite-card-version">${esc(t('Versión'))} ${esc(product.version)}</span>`
     : '';
   const body = `${icon}${state}<span class="suite-card-copy"><span class="suite-card-title-row"><span class="suite-card-title">${esc(product.name)}</span>${version}</span><span class="suite-card-description">${esc(t(product.description))}</span><span class="suite-card-action">${esc(t(product.available ? product.action || 'Abrir NoduStudio IDE' : 'Parte de la Suite'))}<span aria-hidden="true">↗</span></span></span>`;
-  const cardStyle = product.icon === 'labs' ? 'suite-card-labs' : product.route === 'graphics' ? 'suite-card-graphics' : product.icon === 'ai' ? 'suite-card-ai' : 'suite-card-ide';
+  const cardStyle = product.icon === 'labs' ? 'suite-card-labs' : product.route === 'graphics' ? 'suite-card-graphics' : product.icon === 'ai' ? 'suite-card-ai' : product.icon === 'engine' ? 'suite-card-engine' : 'suite-card-ide';
 
   return product.available
     ? `<a class="suite-card ${cardStyle}" href="#/${esc(product.route || 'inicio')}" aria-label="${esc(t(product.action || 'Abrir NoduStudio IDE'))}">${body}</a>`
@@ -383,6 +389,12 @@ function renderUpdates(el, app) {
       version: SOUND_VERSION,
       available: true,
       changes: SOUND_CHANGES
+    },
+    {
+      name: 'NoduStudio Engine',
+      version: ENGINE_VERSION,
+      available: true,
+      changes: ENGINE_CHANGES
     },
     ...PRODUCTS.filter(product => !product.available).map(product => ({
       name: product.name,
