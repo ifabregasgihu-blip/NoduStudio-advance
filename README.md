@@ -19,6 +19,7 @@ Abre <http://localhost:8000>. Para la configuración de Firebase, publicación y
 - **Graphics:** lienzo por capas, editor web aislado, herramientas visuales, importación/exportación, editor Fabric.js y conexión opcional con Photopea. Los puntos de recuperación incluyen el lienzo por capas y el editor web; son locales y no incluyen el documento separado de Fabric.js.
 - **Labs:** auditoría multipágina, comprobaciones exportables, preflight, perfiles de release, estado de despliegues, paquetes firmados entre proyectos y confianza/revocación local de firmantes. Labs es **0.4.0 Alpha**; consulta [`LEEME.md`](LEEME.md) antes de publicar, importar o firmar paquetes.
 - **AI:** consultas a OpenAI, Anthropic y Google con una clave API propia. Las peticiones se envían directamente al proveedor; consulta la guía para conocer el tratamiento de claves, contexto y costes.
+- **Sound:** estudio local en Alpha para importar audio, generar tonos, visualizar la forma de onda, ajustar reproducción y exportar recortes WAV. Los archivos se procesan en el navegador y no se suben automáticamente.
 
 El foro y la biblioteca son compartidos. Las conexiones externas que no estén implementadas se muestran como información y enlaces; la app no simula su autenticación.
 

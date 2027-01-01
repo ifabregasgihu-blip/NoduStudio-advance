@@ -3,10 +3,11 @@ import { TABLERO_VERSION } from './interfaz/ui.js';
 import { GRAPHICS_VERSION, GRAPHICS_CHANGES } from './graphics/metadata.js';
 import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
+import { SOUND_VERSION } from './sound/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.15 Beta';
+export const LAUNCHER_VERSION = '1.0.16 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -79,7 +80,11 @@ const PRODUCTS = [
   {
     name: 'NoduStudio Sound',
     description: 'Herramientas de creación, generación y edición de audio, música, BGM, compresión y virtualización.',
-    icon: 'sound'
+    icon: 'sound',
+    available: true,
+    route: 'sound',
+    action: 'Abrir NoduStudio Sound',
+    version: SOUND_VERSION
   },
   {
     name: 'NoduStudio Engine',
