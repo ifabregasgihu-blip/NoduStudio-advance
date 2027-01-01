@@ -5,7 +5,7 @@ globalThis.document = { body: { classList: { toggle: (c, v) => ((v === undefined
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)), removeItem: k => delete store[k] }; let claro = false; globalThis.matchMedia = () => ({ matches: claro, addEventListener() {} }); globalThis.location = { hash: '', reload: () => reloads++ };
 Object.defineProperty(globalThis, 'navigator', { value: { language: 'es-CO', onLine: true }, configurable: true });
 const M = await import(root + 'main.js'), { crearFalso } = await import(root + 'herramientas/firestore-falso.js'), I = (p) => import(root + p);
-const datosMod = (await I('plataforma/datos.js')).default, cuentaMod = (await I('cuenta/cuenta.js')).default, lanzadorModule = await I('lanzador.js'), lanzadorMod = lanzadorModule.default, idiMod = await I('interfaz/idiomas.js'), temMod = await I('interfaz/temas.js'), preferenciasMod = await I('interfaz/preferencias.js'), Len = await I('editor/lenguajes.js'), Arc = await I('proyectos/archivos.js'), Ver = await I('proyectos/versiones.js'), Mov = await I('interfaz/movil.js'), Eje = await I('ejecucion/ejecutar.js'), Ui = await I('interfaz/ui.js'), Graphics = await I('graphics/graphics.js'), FabricEditor = await I('graphics/fabric-editor.js'), graphicsApi = await I('engine/apis/graphics.js'), Engine = await I('engine/engine.js'), LabsMeta = await I('labs/metadata.js'), Sound = await I('sound/sound.js'), notificacionesMod = (await I('plataforma/notificaciones.js')).default;
+const datosMod = (await I('plataforma/datos.js')).default, cuentaMod = (await I('cuenta/cuenta.js')).default, lanzadorModule = await I('lanzador.js'), lanzadorMod = lanzadorModule.default, idiMod = await I('interfaz/idiomas.js'), temMod = await I('interfaz/temas.js'), preferenciasMod = await I('interfaz/preferencias.js'), Len = await I('editor/lenguajes.js'), Arc = await I('proyectos/archivos.js'), Ver = await I('proyectos/versiones.js'), Mov = await I('interfaz/movil.js'), Eje = await I('ejecucion/ejecutar.js'), Ui = await I('interfaz/ui.js'), Graphics = await I('graphics/graphics.js'), FabricEditor = await I('graphics/fabric-editor.js'), graphicsApi = await I('engine/apis/graphics.js'), Engine = await I('engine/engine.js'), LabsMeta = await I('labs/metadata.js'), Sound = await I('sound/sound.js'), SoundMeta = await I('sound/metadata.js'), IA = await I('ia/asistente.js'), notificacionesMod = (await I('plataforma/notificaciones.js')).default;
 let ok = 0; const T = (c, m) => { if (!c) { console.log('FALLA:', m); process.exitCode = 1; } else ok++; }; const espera = ms => new Promise(r => setTimeout(r, ms));
 // ---- main.js
 T(JSON.stringify(M.parseHash('#/ide/a%20b?x=1')) === '{"name":"ide","params":["a b"],"q":{"x":"1"}}' && M.parseHash('').name === 'launcher', 'rutas: parseHash abre el launcher por defecto');
@@ -13,9 +13,38 @@ T(M.order([{ name: 'b', deps: ['a'] }, { name: 'a', deps: [] }, { name: 'c', dep
 let ciclo = false; try { M.order([{ name: 'x', deps: ['y'] }, { name: 'y', deps: ['x'] }]); } catch (e) { ciclo = true; } T(ciclo, 'módulos: ciclo detectado');
 const bus = M.createBus(); let n = 0; const off = bus.on('e', v => (n += v)); bus.emit('e', 2); off(); bus.emit('e', 5); T(n === 2, 'bus: on/off'); T(M.esc('<a href="x">&\'') === '&lt;a href=&quot;x&quot;&gt;&amp;&#39;', 'esc escapa HTML');
 T(Sound.segundosTexto(125) === '2:05' && Sound.segundosTexto(-1) === '0:00' &&
+  Sound.segundosPreciso(.375) === '0.38 s' &&
   JSON.stringify(Sound.limitarTramo(-2, 99, 10)) === JSON.stringify({ inicio: 0, fin: 10 }) &&
   JSON.stringify(Sound.limitarTramo(8, 3, 10)) === JSON.stringify({ inicio: 8, fin: 8 }),
   'Sound: formatea tiempo y limita rangos de recorte');
+const composition = { title: 'Intro', tempo: 120, tracks: [{ name: 'Piano', wave: 'sine', notes: [{ pitch: 60, start: 0, duration: 1, velocity: .7 }] }] };
+T(Sound.validarComposicionMusical(composition).tracks[0].notes[0].pitch === 60, 'Sound: valida arreglos musicales acotados');
+let compositionRejected = false;
+try { Sound.validarComposicionMusical({ ...composition, tracks: [{ ...composition.tracks[0], notes: [{ pitch: 120, start: 0, duration: 1, velocity: .7 }] }] }); }
+catch { compositionRejected = true; }
+T(compositionRejected, 'Sound: rechaza notas fuera del rango MIDI permitido');
+compositionRejected = false;
+try { Sound.validarComposicionMusical({ ...composition, tracks: [{ ...composition.tracks[0], notes: [{ pitch: 60, start: 31, duration: 2, velocity: .7 }] }] }); }
+catch { compositionRejected = true; }
+T(compositionRejected, 'Sound: limita la longitud de arreglos para que su síntesis no exceda el tamaño previsto');
+const fadeEvents = [];
+Sound.programarFundido({
+  cancelScheduledValues: time => fadeEvents.push(['cancel', time]),
+  setValueAtTime: (value, time) => fadeEvents.push(['set', value, time]),
+  linearRampToValueAtTime: (value, time) => fadeEvents.push(['ramp', value, time])
+}, { ganancia: .8, fundidoEntrada: 1, fundidoSalida: 1, duracionClip: 4, transcurrido: 0, cuando: 2, duracion: 4 });
+T(fadeEvents[0][0] === 'cancel' && fadeEvents[1][1] === .0001 &&
+  fadeEvents.some(event => event[0] === 'ramp' && event[1] === .8 && event[2] === 3) &&
+  fadeEvents.at(-1)[1] === .0001 && fadeEvents.at(-1)[2] === 6,
+  'Sound: programa fundidos no destructivos respetando el tiempo de reproducción y el volumen de pista');
+const wavBuffer = { duration: 1, sampleRate: 4, length: 4, numberOfChannels: 2, getChannelData: channel => channel ? new Float32Array([0, .25, -.5, 1]) : new Float32Array([-.5, 0, .5, 2]) };
+const wav = Sound.codificarWav(wavBuffer, 0, 1, { normalizar: true }), wavView = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+T(new TextDecoder().decode(wav.slice(0, 4)) === 'RIFF' && wav.length === 60 && wavView.getUint16(22, true) === 2 &&
+  wavView.getInt16(44, true) < 0 && wavView.getInt16(56, true) === 32734,
+  'Sound: codifica WAV estéreo y normaliza antes de saturar las muestras');
+const aiRequest = IA.crearPeticion({ proveedor: 'openai', clave: 'test-key', modelo: 'test-model', mensaje: 'compose', instrucciones: 'Return JSON only' });
+T(JSON.parse(aiRequest.options.body).instructions === 'Return JSON only' && aiRequest.options.headers.Authorization === 'Bearer test-key',
+  'IA: admite instrucciones de sistema por función sin cambiar el canal seguro BYOK');
 const appInitTimeout = M.createApp(); let initSignal;
 globalThis.__lateBusHits = 0;
 const initUrl = 'data:text/javascript,' + encodeURIComponent(`export default {name:'tardio',deps:[],routes:{tardio(){}},init(_app,{signal}){globalThis.__testInitSignal=signal;_app.bus.on('tarde',()=>globalThis.__lateBusHits++);_app.route('before-timeout',()=>{});return new Promise(resolve=>setTimeout(()=>{_app.bus.on('tarde',()=>globalThis.__lateBusHits+=10);_app.bus.emit('tarde');_app.route('tardio',()=>{});_app.routes.set('late-route',()=>{});_app.state.tardio=true;_app.navigate('tarde');resolve({ok:true})},20))}}`);
@@ -45,7 +74,7 @@ controlesLauncher.set('[data-suite-signout]', crearControl()); controlesLauncher
 const botonSalirSuite = controlesLauncher.get('[data-suite-signout]'), launcherRoot = { innerHTML: '', querySelector: selector => controlesLauncher.get(selector), addEventListener() {}, removeEventListener() {} };
 let salidasSuite = 0;
 lanzadorMod.routes.launcher(launcherRoot, {}, { use: n => n === 'cuenta' ? { usuario: () => ({ nombre: 'Ada' }), salir: async () => { salidasSuite++; } } : n === 'idiomas' ? { T: k => k, lista: () => [['es', 'Español'], ['en', 'English']], idioma: () => 'es', cambiar() {} } : n === 'temas' ? { T: k => k, lista: () => [['oscuro', 'Oscuro'], ['claro', 'Claro']], actual: () => ({ pref: 'oscuro' }), aplicar() {} } : { T: k => k }, toast() {} });
-T(launcherRoot.innerHTML.includes('NoduStudio IDE') && launcherRoot.innerHTML.includes('href="#/inicio"') && launcherRoot.innerHTML.includes('NoduStudio Graphics') && launcherRoot.innerHTML.includes('0.8.1 Alpha') && launcherRoot.innerHTML.includes('NoduStudio Labs') && launcherRoot.innerHTML.includes('href="#/labs"') && launcherRoot.innerHTML.includes('suite-card-labs') && launcherRoot.innerHTML.includes(LabsMeta.LABS_VERSION) && launcherRoot.innerHTML.includes('NoduStudio AI') && launcherRoot.innerHTML.includes('0.2.0 Alpha') && launcherRoot.innerHTML.includes('href="#/sound"') && launcherRoot.innerHTML.includes('NoduStudio Sound') && launcherRoot.innerHTML.includes('0.1.0 Alpha') && launcherRoot.innerHTML.includes('NoduStudio Engine') && (launcherRoot.innerHTML.match(/suite-state">Próximamente<\/span>/g) || []).length === 1 && launcherRoot.innerHTML.includes('data-suite-notifications') && !launcherRoot.innerHTML.includes('srshadowmaw.github.io'), 'launcher: presenta los seis productos, cinco disponibles, uno próximo y notificaciones globales');
+T(launcherRoot.innerHTML.includes('NoduStudio IDE') && launcherRoot.innerHTML.includes('href="#/inicio"') && launcherRoot.innerHTML.includes('NoduStudio Graphics') && launcherRoot.innerHTML.includes('0.8.1 Alpha') && launcherRoot.innerHTML.includes('NoduStudio Labs') && launcherRoot.innerHTML.includes('href="#/labs"') && launcherRoot.innerHTML.includes('suite-card-labs') && launcherRoot.innerHTML.includes(LabsMeta.LABS_VERSION) && launcherRoot.innerHTML.includes('NoduStudio AI') && launcherRoot.innerHTML.includes('0.2.0 Alpha') && launcherRoot.innerHTML.includes('href="#/sound"') && launcherRoot.innerHTML.includes('NoduStudio Sound') && launcherRoot.innerHTML.includes('0.3.0 Alpha') && launcherRoot.innerHTML.includes('NoduStudio Engine') && (launcherRoot.innerHTML.match(/suite-state">Próximamente<\/span>/g) || []).length === 1 && launcherRoot.innerHTML.includes('data-suite-notifications') && !launcherRoot.innerHTML.includes('srshadowmaw.github.io'), 'launcher: presenta los seis productos, cinco disponibles, uno próximo y notificaciones globales');
 T(launcherRoot.innerHTML.includes(lanzadorModule.LAUNCHER_VERSION) && launcherRoot.innerHTML.includes(M.VERSION) && launcherRoot.innerHTML.includes('href="#/novedades"') && launcherRoot.innerHTML.includes('Conectores y capacidades') && launcherRoot.innerHTML.includes('30+'), 'launcher: presenta versiones centrales y acceso visible al centro de conectores');
 T(launcherRoot.innerHTML.includes('preferencias.svg#flag-es') && launcherRoot.innerHTML.includes('preferencias.svg#brush'), 'launcher: selectores de idioma y tema usan el sprite SVG');
 const resumenSuiteLocal = lanzadorModule.agruparPendientes([
@@ -89,7 +118,7 @@ desconectarPrefs();
 T(cambiarIdiomaPreferencia === 'en' && cambiarTemaPreferencia === 'claro' && prefsRoot.removed, 'preferencias: botones aplican idioma/tema y eliminan el listener');
 const updatesControls = new Map([['[data-suite-signout]', crearControl()], ['[data-suite-notifications]', crearControl()], ['[data-suite-notification-count]', {}]]), updatesRoot = { innerHTML: '', querySelector: selector => updatesControls.get(selector), addEventListener() {}, removeEventListener() {} };
 lanzadorMod.routes.novedades(updatesRoot, {}, { use: n => n === 'cuenta' ? { usuario: () => ({ nombre: 'Ada' }), salir: async () => {} } : n === 'idiomas' ? { T: k => k, lista: () => [['es', 'Español'], ['en', 'English']], idioma: () => 'es', cambiar() {} } : n === 'temas' ? { T: k => k, lista: () => [['oscuro', 'Oscuro'], ['claro', 'Claro']], actual: () => ({ pref: 'oscuro' }), aplicar() {} } : { T: k => k }, toast() {} });
-T(updatesRoot.innerHTML.includes('NoduStudio Suite Launcher') && updatesRoot.innerHTML.includes('NoduStudio IDE') && updatesRoot.innerHTML.includes(lanzadorModule.LAUNCHER_VERSION) && updatesRoot.innerHTML.includes(M.VERSION) && updatesRoot.innerHTML.includes('NoduStudio Graphics') && updatesRoot.innerHTML.includes('0.8.1 Alpha') && updatesRoot.innerHTML.includes('NoduStudio Labs') && updatesRoot.innerHTML.includes(LabsMeta.LABS_VERSION) && updatesRoot.innerHTML.includes('NoduStudio AI') && updatesRoot.innerHTML.includes('0.2.0 Alpha') && updatesRoot.innerHTML.includes('Historial de consultas') && updatesRoot.innerHTML.includes('NoduStudio Engine') && updatesRoot.innerHTML.includes('Sin versión publicada') && updatesRoot.innerHTML.includes('Fallos conocidos') && updatesRoot.innerHTML.includes('Correcciones'), 'launcher: reúne versiones y notas por producto');
+T(updatesRoot.innerHTML.includes('NoduStudio Suite Launcher') && updatesRoot.innerHTML.includes('NoduStudio IDE') && updatesRoot.innerHTML.includes(lanzadorModule.LAUNCHER_VERSION) && updatesRoot.innerHTML.includes(M.VERSION) && updatesRoot.innerHTML.includes('NoduStudio Graphics') && updatesRoot.innerHTML.includes('0.8.1 Alpha') && updatesRoot.innerHTML.includes('NoduStudio Labs') && updatesRoot.innerHTML.includes(LabsMeta.LABS_VERSION) && updatesRoot.innerHTML.includes('NoduStudio AI') && updatesRoot.innerHTML.includes('0.2.0 Alpha') && updatesRoot.innerHTML.includes('NoduStudio Sound') && updatesRoot.innerHTML.includes(SoundMeta.SOUND_VERSION) && updatesRoot.innerHTML.includes('Fundidos de entrada/salida') && updatesRoot.innerHTML.includes('Historial de consultas') && updatesRoot.innerHTML.includes('NoduStudio Engine') && updatesRoot.innerHTML.includes('Sin versión publicada') && updatesRoot.innerHTML.includes('Fallos conocidos') && updatesRoot.innerHTML.includes('Correcciones'), 'launcher: reúne versiones y notas por producto');
 T(Ui.itemsMisCosas('invitado')[0]?.ruta === 'launcher', 'IDE: el menú incluye una ruta de regreso al Launcher');
 botonSalirSuite.onclick(); await espera(0); T(salidasSuite === 1 && botonSalirSuite.disabled === false, 'launcher: el botón de sesión usa la cuenta integrada y vuelve a estar disponible al terminar');
 // ---- NoduStudio Graphics y Engine
@@ -285,10 +314,12 @@ const graphicsKeys = [
   'La exportación SVG conserva cada capa como una imagen rasterizada; no se importan archivos PSD.',
   'Ampliar herramientas, formatos y recursos de la biblioteca visual.',
   'NoduStudio Graphics integra edición de imágenes, diseño web y exportación de proyectos.',
+  'NoduStudio Sound incorpora proyectos multipista locales y composición guiada por IA.',
   'El Launcher reúne notificaciones de Social y avisos publicados por los módulos.'
 ];
 const notaFabricHistory = 'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.';
 notasNuevas.push(notaFabricHistory);
+notasNuevas.push(...SoundMeta.SOUND_CHANGES.added, ...SoundMeta.SOUND_CHANGES.issues, ...SoundMeta.SOUND_CHANGES.progress);
 graphicsKeys.push(notaFabricHistory);
 for (const idioma of ['en', 'fr', 'de', 'zh', 'ja', 'it', 'pt']) {
   const dic = (await I(`interfaz/i18n/${idioma}.js`)).default;

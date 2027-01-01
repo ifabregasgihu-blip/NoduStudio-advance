@@ -3,7 +3,7 @@ import { TABLERO_VERSION } from './interfaz/ui.js';
 import { GRAPHICS_VERSION, GRAPHICS_CHANGES } from './graphics/metadata.js';
 import { AI_VERSION, AI_CHANGES } from './ia/metadata.js';
 import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
-import { SOUND_VERSION } from './sound/metadata.js';
+import { SOUND_VERSION, SOUND_CHANGES } from './sound/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
@@ -27,7 +27,8 @@ const LAUNCHER_CHANGES = {
     'Graphics añade un editor local con Fabric.js y una conexión opcional con Photopea.',
     'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.',
     'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.',
-    'Saludo festivo de Año Nuevo con brillo dorado en el Launcher y el acceso.'
+    'Saludo festivo de Año Nuevo con brillo dorado en el Launcher y el acceso.',
+    'NoduStudio Sound incorpora proyectos multipista locales y composición guiada por IA.'
   ],
   fixed: [
     'Los fuegos artificiales se muestran encima del contenido sin bloquear controles, tanto en móvil como en escritorio.',
@@ -79,7 +80,7 @@ const PRODUCTS = [
   },
   {
     name: 'NoduStudio Sound',
-    description: 'Herramientas de creación, generación y edición de audio, música, BGM, compresión y virtualización.',
+    description: 'Estudio local multipista para importar, recortar, mezclar y exportar audio; crea arreglos simbólicos con NoduStudio AI.',
     icon: 'sound',
     available: true,
     route: 'sound',
@@ -376,6 +377,12 @@ function renderUpdates(el, app) {
       version: AI_VERSION,
       available: true,
       changes: AI_CHANGES
+    },
+    {
+      name: 'NoduStudio Sound',
+      version: SOUND_VERSION,
+      available: true,
+      changes: SOUND_CHANGES
     },
     ...PRODUCTS.filter(product => !product.available).map(product => ({
       name: product.name,

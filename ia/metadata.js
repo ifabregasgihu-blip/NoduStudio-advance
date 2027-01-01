@@ -6,6 +6,7 @@ export const AI_CHANGES = {
     'Configuración de proveedor y modelo independiente por producto; las claves solo viven en la pestaña.',
     'Historial de consultas y catálogo local para guardar respuestas y convertirlas en archivos del IDE.',
     'Selector por consulta para compartir contexto del IDE o Graphics, solo cuando se elige expresamente.',
+    'API de composición para Sound con el proveedor/modelo configurado y la clave temporal de esta pestaña.',
     'Generación BYOK de imágenes con OpenAI Images y envío de resultados a Graphics.',
     'Catálogo global de creaciones y centro con más de 30 conectores documentados.'
   ],
