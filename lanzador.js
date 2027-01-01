@@ -6,7 +6,7 @@ import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.14 Beta';
+export const LAUNCHER_VERSION = '1.0.15 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -25,7 +25,8 @@ const LAUNCHER_CHANGES = {
     'Google Drive se autoriza con OAuth explícito y permite exportar creaciones PNG desde Graphics.',
     'Graphics añade un editor local con Fabric.js y una conexión opcional con Photopea.',
     'Deshacer/rehacer de hasta 30 cambios en el editor avanzado Fabric.js, con botones y atajos de teclado.',
-    'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.'
+    'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.',
+    'Saludo festivo de Año Nuevo con brillo dorado en el Launcher y el acceso.'
   ],
   fixed: [
     'Los fuegos artificiales se muestran encima del contenido sin bloquear controles, tanto en móvil como en escritorio.',
@@ -190,6 +191,7 @@ function render(el, app) {
     ${header(cuenta, user, t, true, app)}
     <section class="suite-intro" aria-labelledby="suite-title">
       <p class="suite-kicker">NODUSTUDIO SUITE LAUNCHER <span class="suite-version">${esc(t('Versión'))} ${LAUNCHER_VERSION}</span></p>
+      <span class="new-year-badge"><span aria-hidden="true">✦</span>${esc(t('¡Feliz 2027!'))}<span aria-hidden="true">✦</span></span>
       <h1 id="suite-title">${esc(t('Un ecosistema. Múltiples herramientas. Una experiencia conectada.'))}</h1>
       <p>${esc(t('Centro de acceso y gestión del ecosistema NoduStudio Suite'))}</p>
       <a class="btn btn-primario suite-connectors-cta" href="#/conectores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.71m2.72 6.36a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.71"/></svg>${esc(t('Conectores y capacidades'))}<span class="suite-connectors-count">30+</span></a>

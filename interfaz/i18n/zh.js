@@ -659,6 +659,7 @@ export default {
  "descripción detallada": "详细描述",
  "idea pequeña o sencilla": "小而简单的想法",
  "Un ecosistema. Múltiples herramientas. Una experiencia conectada.": "一个生态系统，多种工具，互联体验。",
+ "¡Feliz 2027!": "2027新年快乐！",
  "Centro de acceso y gestión del ecosistema NoduStudio Suite": "NoduStudio Suite 生态系统的访问与管理中心",
  "PRODUCTOS Y APLICACIONES": "产品与应用",
  "Elige tu espacio": "选择工作空间",

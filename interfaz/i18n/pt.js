@@ -659,6 +659,7 @@ export default {
  "descripción detallada": "descrição detalhada",
  "idea pequeña o sencilla": "ideia pequena ou simples",
  "Un ecosistema. Múltiples herramientas. Una experiencia conectada.": "Um ecossistema. Várias ferramentas. Uma experiência conectada.",
+ "¡Feliz 2027!": "Feliz 2027!",
  "Centro de acceso y gestión del ecosistema NoduStudio Suite": "Central de acesso e gestão do ecossistema NoduStudio Suite",
  "PRODUCTOS Y APLICACIONES": "PRODUTOS E APLICAÇÕES",
  "Elige tu espacio": "Escolha seu espaço",

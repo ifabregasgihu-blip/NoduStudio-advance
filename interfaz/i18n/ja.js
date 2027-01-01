@@ -659,6 +659,7 @@ export default {
  "descripción detallada": "詳細な説明",
  "idea pequeña o sencilla": "小さくシンプルなアイデア",
  "Un ecosistema. Múltiples herramientas. Una experiencia conectada.": "ひとつのエコシステム。多彩なツール。つながる体験。",
+ "¡Feliz 2027!": "2027年、あけましておめでとうございます！",
  "Centro de acceso y gestión del ecosistema NoduStudio Suite": "NoduStudio Suite エコシステムのアクセス・管理センター",
  "PRODUCTOS Y APLICACIONES": "製品とアプリケーション",
  "Elige tu espacio": "作業スペースを選択",

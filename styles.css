@@ -14,6 +14,10 @@ body{margin:0;background:var(--bg);color:var(--texto);font:16px/1.5 var(--fuente
 .suite-launcher,.auth{position:relative;z-index:1}
 .suite-launcher>*{position:relative;z-index:1}
 .auth-shell{position:relative;z-index:1}
+.new-year-badge{position:relative;z-index:1;display:inline-flex;width:fit-content;max-width:100%;align-items:center;gap:8px;margin:0 0 18px;padding:7px 12px;border:1px solid color-mix(in srgb,#f6c85f 52%,var(--borde));border-radius:999px;background:linear-gradient(120deg,color-mix(in srgb,#f6c85f 16%,var(--panel)),color-mix(in srgb,#ff8c42 10%,var(--panel)));color:var(--texto);font-size:12px;font-weight:750;letter-spacing:.01em;box-shadow:0 0 22px color-mix(in srgb,#f6c85f 16%,transparent);animation:new-year-glow 3s ease-in-out infinite}
+.new-year-badge>span{color:#f6c85f}
+@keyframes new-year-glow{50%{box-shadow:0 0 30px color-mix(in srgb,#f6c85f 30%,transparent);transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.new-year-badge{animation:none}}
 .cargando{display:grid;place-items:center;min-height:100dvh;color:var(--suave)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
   background:var(--panel);border:1px solid var(--borde);border-radius:var(--radio);padding:10px 16px;box-shadow:var(--sombra);transition:var(--t)}
