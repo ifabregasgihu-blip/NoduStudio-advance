@@ -579,15 +579,23 @@ body.con-fondo{background:linear-gradient(color-mix(in srgb,var(--bg) calc(var(-
 .engine-add-select .campo{width:auto}
 .engine-stage{width:100%;aspect-ratio:16/9;min-height:220px;max-height:65vh;overflow:hidden;border:1px solid var(--borde);border-radius:10px;background:#101827;touch-action:none}
 .engine-stage canvas{display:block;width:100%;height:100%;touch-action:none}
-.engine-scene-settings{display:grid;grid-template-columns:2fr repeat(4,minmax(70px,1fr));gap:8px}
+.engine-scene-settings{display:grid;grid-template-columns:2fr repeat(5,minmax(70px,1fr));gap:8px}
 .engine-scene-settings label,.engine-inspector form>label,.engine-number-grid label{display:grid;gap:5px;color:var(--suave);font-size:11px;font-weight:700}
 .engine-scene-settings input[type=color],.engine-inspector input[type=color]{width:100%;min-height:38px;padding:3px;border:1px solid var(--borde);border-radius:8px;background:var(--bg)}
+.engine-scene-settings .engine-file-button{align-self:end;min-height:38px;padding:8px;font-size:11px;text-align:center}
 .engine-inspector{display:grid;align-items:start;gap:10px}
 .engine-inspector form{display:grid;gap:10px;width:100%}
 .engine-number-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .engine-behaviors{display:grid;gap:7px;margin:0;padding:10px;border:1px solid var(--borde);border-radius:9px;color:var(--suave);font-size:12px}
 .engine-behaviors legend{padding:0 5px;font-weight:700}.engine-behaviors label{display:flex;align-items:center;gap:7px}
 .engine-inspector-hint{color:var(--suave);font-size:12px}
+.engine-logic{display:grid;gap:8px;width:100%;padding-top:10px;border-top:1px solid var(--borde)}
+.engine-logic h3,.engine-logic p{margin:0}.engine-logic h3{font-size:14px}.engine-logic>p{color:var(--suave);font-size:11px}
+.engine-rule-form{display:grid;gap:7px}.engine-rule-form label{display:grid;gap:4px;color:var(--suave);font-size:11px;font-weight:700}
+.engine-rule-form .campo,.engine-inspector textarea.campo{width:100%;min-height:38px;padding:7px;border:1px solid var(--borde);border-radius:8px;background:var(--bg);color:var(--texto)}
+.engine-logic ol{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.engine-logic li{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px;border:1px solid var(--borde);border-radius:8px;font-size:11px}
+.engine-logic li small{flex:1 1 100%;color:var(--suave)}.engine-logic li .btn{margin-left:auto;padding:5px 8px}
 .engine-assets{display:grid;gap:8px;width:100%;padding-top:10px;border-top:1px solid var(--borde)}
 .engine-assets h3,.engine-assets p{margin:0}.engine-assets h3{font-size:14px}
 .engine-assets>p,.engine-assets li small{color:var(--suave);font-size:11px}

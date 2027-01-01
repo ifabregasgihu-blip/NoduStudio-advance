@@ -1,4 +1,5 @@
 import { ASSETS_FILE, ENGINE_META, SCENE_FILE, crearDocumentoRuntime, escenaNueva, validarEscena } from '../../engine/runtime.js';
+import { easeProgress, importarLdtk, importarTiled, polygonsOverlap, validarReglas } from '../../engine/compat.js';
 import projectsModule from '../../engine/apis/projects.js';
 import { leerZip } from '../../plataforma/zip.js';
 
@@ -15,6 +16,44 @@ test(starter.entities.length === 5 && starter.entities.some(entity => entity.beh
 test(validarEscena(starter).entities.length === 5, 'Engine scene schema accepts a valid starter scene');
 
 let rejected = false;
+test(easeProgress('ease-in-out', 0.25) === 0.125 && easeProgress('linear', 0.4) === 0.4,
+  'Engine tween easing implements predictable normalized progress');
+const triangle = { x: 0, y: 0, width: 10, height: 10, collisionPoints: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }] };
+test(!polygonsOverlap(triangle, { x: 8, y: 8, width: 4, height: 4 }) &&
+  polygonsOverlap(triangle, { x: 2, y: 2, width: 3, height: 3 }),
+  'Engine SAT collision separates polygon bounds from actual convex shape overlap');
+const tiledScene = importarTiled({
+  type: 'map', orientation: 'orthogonal', name: 'Tiled demo', width: 4, height: 1, tilewidth: 32, tileheight: 32,
+  tilesets: [{ firstgid: 1, name: 'terrain', image: 'tiles.png', imagewidth: 64, imageheight: 32, tilewidth: 32, tileheight: 32, tilecount: 2, columns: 2 }],
+  layers: [
+    { id: 1, name: 'Solids', type: 'tilelayer', width: 4, height: 1, data: [1, 0, 2, 0] },
+    { id: 2, name: 'Objects', type: 'objectgroup', objects: [{ id: 7, name: 'Player', type: 'player', x: 4, y: 5, width: 24, height: 28 }] }
+  ]
+}, { 'tiles.png': { name: 'tiles.png' } }, escenaNueva('Base'));
+test(tiledScene.tilemaps.length === 1 && tiledScene.tilemaps[0].solid && tiledScene.tilemaps[0].tileset.asset === 'tiles.png' &&
+  tiledScene.entities[0].behaviors.includes('player'),
+  'Engine imports Tiled JSON tile layers, tileset assets, and typed objects');
+const ldtkScene = importarLdtk({
+  jsonVersion: '1.5.3', defs: { tilesets: [] },
+  levels: [{ identifier: 'Level_0', pxWid: 96, pxHei: 32, layerInstances: [
+    { iid: 'int-grid', __identifier: 'Collision', __type: 'IntGrid', __cWid: 3, __cHei: 1, __gridSize: 32, intGridCsv: [1, 0, 2], autoLayerTiles: [{ px: [0, 0], t: 4 }, { px: [64, 0], t: 8 }], entityInstances: [] },
+    { __identifier: 'Entities', __type: 'Entities', __cWid: 3, __cHei: 1, __gridSize: 32, entityInstances: [{ iid: 'danger', __identifier: 'Enemy', px: [64, 0], width: 24, height: 24 }] }
+  ] }]
+}, {}, escenaNueva('Base'));
+test(ldtkScene.tilemaps.length === 1 && ldtkScene.tilemaps[0].tiles[2] === 9 &&
+  ldtkScene.tilemaps[0].collisionTiles.join() === '1,0,1' &&
+  ldtkScene.entities.some(entity => entity.behaviors.includes('hazard')),
+  'Engine imports LDtk IntGrid collision masks, rendered atlas tiles, and entity instances');
+rejected = false;
+try { importarTiled({ type: 'map', orientation: 'orthogonal', infinite: true, layers: [] }); } catch { rejected = true; }
+test(rejected, 'Engine rejects infinite Tiled maps outside the supported offline subset');
+rejected = false;
+try { validarReglas([{ trigger: 'collect', action: 'run-code', target: '*' }]); } catch { rejected = true; }
+test(rejected, 'Engine event graph rejects arbitrary script actions');
+rejected = false;
+try { validarEscena({ ...starter, entities: starter.entities.map((entity, index) => index ? entity : { ...entity, collisionPoints: [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }, { x: 10, y: 0 }] }) }); } catch { rejected = true; }
+test(rejected, 'Engine rejects concave SAT colliders instead of silently using invalid geometry');
+rejected = false;
 try { validarEscena({ ...starter, entities: [starter.entities[0], { ...starter.entities[0] }] }); } catch { rejected = true; }
 test(rejected, 'Engine rejects duplicate entity identifiers');
 rejected = false;
@@ -25,6 +64,10 @@ try { validarEscena({ ...starter, entities: Array(65).fill(starter.entities[0]).
 test(rejected, 'Engine enforces the entity-count limit');
 
 const runtime = crearDocumentoRuntime(starter, {});
+let runtimeSyntax = true;
+try { new Function(runtime.match(/<script>\s*([\s\S]*?)<\/script>/)?.[1] || 'throw new Error("missing runtime")'); }
+catch { runtimeSyntax = false; }
+test(runtimeSyntax, 'Engine generated runtime JavaScript parses before it is exported');
 test(runtime.includes('sandbox') === false && runtime.includes("default-src 'none'") &&
   runtime.includes("connect-src 'none'") && runtime.includes('requestAnimationFrame') &&
   runtime.includes('addEventListener'),
@@ -32,6 +75,10 @@ test(runtime.includes('sandbox') === false && runtime.includes("default-src 'non
 const xssScene = { ...starter, title: '</title><script>alert(1)</script>' };
 const safeHtml = crearDocumentoRuntime(xssScene, {});
 test(!safeHtml.includes('</title><script>alert(1)</script>'), 'Engine escapes scene titles in exported HTML');
+const advancedHtml = crearDocumentoRuntime({ ...tiledScene, logic: [{ id: 'collect-score', trigger: 'collect', action: 'score', target: '*' }] }, {});
+test(advancedHtml.includes('drawTilemaps') && advancedHtml.includes('createMediaElementSource') &&
+  advancedHtml.includes('id="volume"') && advancedHtml.includes("runRules('collect'"),
+  'Engine runtime exports tile rendering, safe event rules, and a master audio mixer');
 
 const docs = [], folders = new Set();
 let nextId = 1;

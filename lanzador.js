@@ -8,7 +8,7 @@ import { ENGINE_VERSION, ENGINE_CHANGES } from './engine/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.17 Beta';
+export const LAUNCHER_VERSION = '1.0.18 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -30,7 +30,7 @@ const LAUNCHER_CHANGES = {
     'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.',
     'Saludo festivo de Año Nuevo con brillo dorado en el Launcher y el acceso.',
     'NoduStudio Sound incorpora proyectos multipista locales y composición guiada por IA.',
-    'NoduStudio Engine crea juegos 2D con editor de escenas, recursos gráficos/audio, pruebas aisladas y exportación local.'
+    'NoduStudio Engine importa mapas Tiled/LDtk e incorpora easing, colisión poligonal, mezcla de audio y reglas visuales seguras.'
   ],
   fixed: [
     'Los fuegos artificiales se muestran encima del contenido sin bloquear controles, tanto en móvil como en escritorio.',
