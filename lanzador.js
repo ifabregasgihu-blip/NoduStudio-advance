@@ -6,7 +6,7 @@ import { LABS_VERSION, LABS_CHANGES } from './labs/metadata.js';
 import { conectarPreferencias, preferenciasHTML } from './interfaz/preferencias.js';
 import { montarFuegosBits } from './interfaz/fuegos-bits.js';
 
-export const LAUNCHER_VERSION = '1.0.12 Beta';
+export const LAUNCHER_VERSION = '1.0.13 Beta';
 
 const LAUNCHER_CHANGES = {
   added: [
@@ -28,6 +28,7 @@ const LAUNCHER_CHANGES = {
     'Fuegos artificiales permanentes de bits y colores en el Launcher y el acceso.'
   ],
   fixed: [
+    'Los fuegos artificiales del Launcher y el acceso ahora se dibujan sobre el fondo y permanecen visibles.',
     'Se evita que una apertura antigua de archivo termine después de una selección más reciente.',
     'Se evita que el estado Guardado sustituya cambios más nuevos del mismo documento.',
     'El resaltado, los números de línea y el minimapa dejan de procesar documentos por encima de 200.000 caracteres.',
