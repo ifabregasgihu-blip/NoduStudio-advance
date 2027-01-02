@@ -1,0 +1,22 @@
+{
+  "name": "nodustudio-advance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:engine3d": "node engine/3d/build.mjs"
+  },
+  "devDependencies": {
+    "@babylonjs/addons": "9.40.0",
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/gui": "9.40.0",
+    "@babylonjs/havok": "1.3.14",
+    "@babylonjs/loaders": "9.40.0",
+    "@babylonjs/materials": "9.40.0",
+    "@babylonjs/post-processes": "9.40.0",
+    "@babylonjs/procedural-textures": "9.40.0",
+    "@babylonjs/serializers": "9.40.0",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "cannon-es": "0.20.0",
+    "esbuild": "0.28.2"
+  }
+}

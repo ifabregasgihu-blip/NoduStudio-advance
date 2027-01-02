@@ -16,9 +16,9 @@ const behaviorLabels = { player: 'Jugador (teclas y salto)', solid: 'Sólido (pl
 export default async function pintarStudio(engine, el, ctx, app) {
   const t = key => app.has('idiomas') ? app.use('idiomas').T(key) : key;
   let projects = [], project = null, scene = escenaNueva(), assets = [], imageAssets = new Map(), selectedId = null, busy = false, alive = true;
-  let drawFrame = 0, resizeObserver = null;
+  let drawFrame = 0, resizeObserver = null, threeDStop = null;
   el.innerHTML = `<main class="engine-page">
-    <header class="engine-head"><div><p class="engine-kicker">NODUSTUDIO ENGINE · ${esc(ENGINE_VERSION)}</p><h1>Escenas y juegos 2D</h1><p>Crea proyectos interactivos, importa recursos y prueba una versión aislada antes de exportar.</p></div><a class="btn btn-ghost" href="#/launcher">${esc(t('Volver al Launcher'))}</a></header>
+    <header class="engine-head"><div><p class="engine-kicker">NODUSTUDIO ENGINE · ${esc(ENGINE_VERSION)}</p><h1>Escenas y juegos 2D/3D</h1><p>Editor 2D ligero y estudio 3D profesional basado en Babylon.js, con bibliotecas locales extensibles.</p></div><div class="engine-head-actions"><button class="btn btn-primario" type="button" data-engine-3d-open disabled>Abrir estudio 3D · 57 addons</button><a class="btn btn-ghost" href="#/launcher">${esc(t('Volver al Launcher'))}</a></div></header>
     <section class="engine-project-bar">
       <label>Proyecto local<select class="campo" data-engine-project disabled><option>Cargando proyectos…</option></select></label>
       <label>Nuevo proyecto<input class="campo" maxlength="60" data-engine-new-name placeholder="Mi juego"></label>
@@ -50,6 +50,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
       <section class="engine-assets"><h3>Recursos del proyecto</h3><p data-engine-assets-empty>Aún no hay recursos importados.</p><ul data-engine-assets></ul><label class="btn engine-file-button">Importar imagen o audio<input type="file" data-engine-asset-file accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,audio/mpeg,audio/wav,audio/ogg,audio/webm" multiple hidden></label><label>Catálogo local de Sound<select class="campo" data-engine-audio-catalog><option value="">Cargando catálogo…</option></select></label><button class="btn" type="button" data-engine-import-audio disabled>Importar audio seleccionado</button></section>
       </aside>
     </section>
+    <section class="engine3d-mount" data-engine-3d hidden></section>
     <section class="engine-preview-panel" data-engine-preview-panel hidden><div class="engine-section-head"><div><p class="engine-kicker">PRUEBA AISLADA</p><h2>Vista previa jugable</h2></div><button class="btn" type="button" data-engine-close-preview>Cerrar vista previa</button></div><iframe title="Vista previa aislada de la escena" sandbox="allow-scripts" referrerpolicy="no-referrer" data-engine-frame></iframe></section>
     <p class="engine-disclosure">Los proyectos, escenas y recursos permanecen en este dispositivo hasta que los sincronices o exportes. El runtime bloquea conexiones y scripts externos; no ejecuta código arbitrario.</p>
   </main>`;
@@ -60,7 +61,24 @@ export default async function pintarStudio(engine, el, ctx, app) {
   const setStatus = message => { if (status) status.textContent = t(message); };
   const entity = () => scene.entities.find(item => item.id === selectedId);
   const enableActions = enabled => {
-    for (const selector of ['[data-engine-save]', '[data-engine-preview]', '[data-engine-export]', '[data-engine-duplicate]']) $(selector).disabled = !enabled || busy;
+    for (const selector of ['[data-engine-save]', '[data-engine-preview]', '[data-engine-export]', '[data-engine-duplicate]', '[data-engine-3d-open]']) $(selector).disabled = !enabled || busy;
+  };
+  const close3D = () => {
+    threeDStop?.(); threeDStop = null;
+    $('[data-engine-3d]').hidden = true;
+  };
+  const open3D = async () => {
+    if (!project || busy || threeDStop) return;
+    const host = $('[data-engine-3d-open]'); host.disabled = true;
+    const panel = $('[data-engine-3d]'); panel.hidden = false;
+    setStatus('Cargando Babylon.js y los addons 3D locales…');
+    try {
+      const { mountBabylonStudio } = await import('../vendor/engine3d/studio.js');
+      threeDStop = await mountBabylonStudio(panel, engine, project.id, setStatus, close3D);
+      if (threeDStop) setStatus('Estudio 3D listo; las bibliotecas se ejecutan localmente.');
+    } catch (error) {
+      close3D(); setStatus(error.message || 'No se pudo iniciar el estudio 3D.');
+    } finally { host.disabled = !project || busy; }
   };
   const draw = () => {
     cancelAnimationFrame(drawFrame);
@@ -154,6 +172,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
     $('[data-engine-project]').disabled = !projects.length;
   };
   const loadProject = async id => {
+    close3D();
     busy = true; enableActions(false);
     try {
       const loaded = await engine.load(id);
@@ -243,6 +262,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.matches('[data-engine-create]')) createProject();
+    else if (button.matches('[data-engine-3d-open]')) open3D();
     else if (button.matches('[data-engine-save]')) saveScene();
     else if (button.matches('[data-engine-preview]')) openPreview();
     else if (button.matches('[data-engine-close-preview]')) { $('[data-engine-preview-panel]').hidden = true; $('[data-engine-frame]').srcdoc = ''; }

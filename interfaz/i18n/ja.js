@@ -1,5 +1,7 @@
 /** Traducción al idioma «ja». Clave = texto en español. Lo que falte se muestra en español; idiomas.faltan() lista lo pendiente. */
 export default {
+ "Estudio 3D Babylon.js offline con 57 addons locales, físicas Havok/Rapier/Cannon, importación glTF/OBJ/STL y exportación GLB.": "Babylon.js によるオフライン 3D スタジオ。57 個のローカル拡張、Havok/Rapier/Cannon 物理、glTF/OBJ/STL の読み込み、GLB の書き出しに対応。",
+ "El runtime 2D conserva colisión de tiles descendente; la física 3D ofrece Havok, Rapier y Cannon con perfiles básicos que pueden ajustarse por proyecto.": "2D ランタイムはタイルの下方向衝突を維持し、3D 物理では Havok、Rapier、Cannon を利用できます。基本設定はプロジェクトごとに調整できます。",
  "En móvil, el lienzo aparece antes que los controles y las capas; la barra de modos se desplaza de forma independiente para mantener la página dentro de la pantalla.": "モバイルでは、キャンバスをツールやレイヤーより先に表示します。モードバーは独立してスクロールし、ページが画面幅からはみ出さないようにします。",
  "IDE": "IDE",
  "Crear punto de recuperación": "復元ポイントを作成",

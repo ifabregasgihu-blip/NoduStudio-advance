@@ -579,6 +579,22 @@ body.con-fondo{background:linear-gradient(color-mix(in srgb,var(--bg) calc(var(-
 .engine-add-select .campo{width:auto}
 .engine-stage{width:100%;aspect-ratio:16/9;min-height:220px;max-height:65vh;overflow:hidden;border:1px solid var(--borde);border-radius:10px;background:#101827;touch-action:none}
 .engine-stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.engine-head-actions{display:flex;flex-wrap:wrap;gap:8px}
+.engine3d-panel{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid var(--borde);border-radius:14px;background:var(--panel)}
+.engine3d-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.engine3d-toolbar h2,.engine3d-toolbar p{margin:0}.engine3d-toolbar h2{font-size:19px}.engine3d-toolbar>div:first-child>p:last-child{color:var(--suave);font-size:12px}
+.engine3d-actions{display:flex;flex-wrap:wrap;gap:7px}.engine3d-actions .btn{min-height:38px}
+.engine3d-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:12px;align-items:start}
+.engine3d-viewport{min-width:0;overflow:hidden;border:1px solid var(--borde);border-radius:12px;background:#080e18}
+.engine3d-viewport canvas{display:block;width:100%;height:min(66vh,720px);min-height:320px;touch-action:none}
+.engine3d-viewport>p{margin:0;padding:7px 10px;color:var(--suave);font-size:11px}
+.engine3d-tools{display:grid;gap:9px;max-height:72vh;overflow:auto;padding:10px;border:1px solid var(--borde);border-radius:10px}
+.engine3d-tools>label{display:grid;gap:5px;color:var(--suave);font-size:11px;font-weight:700}
+.engine3d-addon-group{display:grid;gap:6px}.engine3d-addon-group h3{display:flex;justify-content:space-between;margin:5px 0;font-size:12px}.engine3d-addon-group h3 small,.engine3d-count{color:var(--suave);font-size:10px}
+.engine3d-addon-group>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.engine3d-addon{min-height:36px;padding:6px;border:1px solid var(--borde);border-radius:7px;background:var(--bg);color:var(--texto);font:inherit;font-size:10px;text-align:left;cursor:pointer}
+.engine3d-addon:hover{border-color:#50e3c2;background:color-mix(in srgb,#50e3c2 10%,var(--bg))}
+.engine3d-count{margin:0;padding-top:7px;border-top:1px solid var(--borde)}
 .engine-scene-settings{display:grid;grid-template-columns:2fr repeat(5,minmax(70px,1fr));gap:8px}
 .engine-scene-settings label,.engine-inspector form>label,.engine-number-grid label{display:grid;gap:5px;color:var(--suave);font-size:11px;font-weight:700}
 .engine-scene-settings input[type=color],.engine-inspector input[type=color]{width:100%;min-height:38px;padding:3px;border:1px solid var(--borde);border-radius:8px;background:var(--bg)}
@@ -615,7 +631,7 @@ body.con-fondo{background:linear-gradient(color-mix(in srgb,var(--bg) calc(var(-
 .labs-project-extensions li{display:flex;gap:7px;padding:5px 8px;border-radius:7px;background:var(--bg)}
 .admin-project .rec-acc{flex-wrap:wrap}
 .admin-project .rec-acc .btn{width:auto}
-@media(max-width:800px){.engine-workspace{grid-template-columns:1fr}.engine-inspector{grid-template-columns:1fr}.engine-stage{min-height:180px}.engine-head{align-items:flex-start;flex-direction:column}.engine-scene-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.engine-scene-settings label:first-child{grid-column:1/-1}}
+@media(max-width:800px){.engine-workspace{grid-template-columns:1fr}.engine-inspector{grid-template-columns:1fr}.engine-stage{min-height:180px}.engine-head{align-items:flex-start;flex-direction:column}.engine-scene-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.engine-scene-settings label:first-child{grid-column:1/-1}.engine3d-toolbar{align-items:flex-start;flex-direction:column}.engine3d-layout{grid-template-columns:1fr}.engine3d-tools{max-height:none}.engine3d-viewport canvas{height:58vh;min-height:260px}}
 @media(max-width:700px){
   .sound-project-bar,.sound-transport{align-items:stretch}
   .sound-project-bar>*{width:100%}

@@ -1,7 +1,9 @@
 import { ASSETS_FILE, ENGINE_META, SCENE_FILE, crearDocumentoRuntime, escenaNueva, validarEscena } from '../../engine/runtime.js';
 import { easeProgress, importarLdtk, importarTiled, polygonsOverlap, validarReglas } from '../../engine/compat.js';
+import { ENGINE3D_ADDONS, ENGINE3D_ADDON_COUNT } from '../../engine/3d/addons.js';
 import projectsModule from '../../engine/apis/projects.js';
 import { leerZip } from '../../plataforma/zip.js';
+import { readFile } from 'node:fs/promises';
 
 let checks = 0;
 const test = (condition, message) => {
@@ -79,6 +81,10 @@ const advancedHtml = crearDocumentoRuntime({ ...tiledScene, logic: [{ id: 'colle
 test(advancedHtml.includes('drawTilemaps') && advancedHtml.includes('createMediaElementSource') &&
   advancedHtml.includes('id="volume"') && advancedHtml.includes("runRules('collect'"),
   'Engine runtime exports tile rendering, safe event rules, and a master audio mixer');
+test(ENGINE3D_ADDON_COUNT >= 40 && ENGINE3D_ADDONS.length === ENGINE3D_ADDON_COUNT &&
+  new Set(ENGINE3D_ADDONS.map(addon => addon.id)).size === ENGINE3D_ADDON_COUNT &&
+  ENGINE3D_ADDONS.some(addon => addon.id === 'physics-havok') && ENGINE3D_ADDONS.some(addon => addon.id === 'export-glb'),
+  'Engine registers at least 40 unique 3D add-ons including Havok and GLB export');
 
 const docs = [], folders = new Set();
 let nextId = 1;
@@ -136,16 +142,56 @@ const audioCatalog = await engine.audioCatalog();
 test(audioCatalog.length === 1 && audioCatalog[0].id === 'audio-one', 'Engine reads only locally cataloged Sound audio');
 await engine.importCatalogAudio(projectId, 'audio-one');
 test((await engine.load(projectId)).assets.some(asset => asset.type === 'audio/mpeg'), 'Engine imports generated audio from the local Sound catalog');
+const threeD = {
+  version: 1, camera: 'orbit', addons: ['bloom', 'grid'],
+  meshes: [{ name: 'Modelo de prueba', type: 'box', position: [0, 1, 0], rotation: [0, 0, 0], scaling: [1, 1, 1], color: '#50e3c2' }],
+  models: []
+};
+await engine.save3d(projectId, threeD);
+test((await engine.load3d(projectId)).meshes[0]?.name === 'Modelo de prueba', 'Engine saves and reloads 3D scene meshes and add-on settings');
+const modelBase64 = Buffer.from([0, 1, 2, 3]).toString('base64');
+await engine.save3dAsset(projectId, 'demo.glb', modelBase64);
+await engine.save3d(projectId, { ...threeD, models: ['demo.glb'] });
+test((await engine.load3d(projectId)).assets.some(asset => asset.name === 'demo.glb' && asset.base64 === modelBase64),
+  'Engine stores 3D model files within their owning local project');
+rejected = false;
+try { await engine.save3dAsset(projectId, 'unsupported.3mf', modelBase64); } catch { rejected = true; }
+test(rejected, 'Engine rejects formats whose Babylon loaders are not bundled');
+rejected = false;
+try { await engine.save3d(projectId, { ...threeD, meshes: [{ ...threeD.meshes[0], type: 'script' }] }); } catch { rejected = true; }
+test(rejected, 'Engine rejects unsupported or unsafe persisted 3D geometry types');
+rejected = false;
+try { await engine.save3dAsset(projectId, '../outside.glb', modelBase64); } catch { rejected = true; }
+test(rejected, 'Engine rejects path traversal in 3D model asset names');
 const overview = await engine.overview(projectId);
 test(overview.files >= 5 && overview.scene.valid && overview.scene.entities === 6 && overview.principalExists,
   'Engine project overview reports files, entry point, and scene health');
-const exported = await engine.exportProject(projectId), zip = await leerZip(exported.bytes);
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const name = new URL(url).pathname.split('/').at(-1);
+  const bytes = await readFile(new URL(`../../vendor/engine3d/${name}`, import.meta.url));
+  return new Response(bytes, { status: 200 });
+};
+const exported = await engine.exportProject(projectId), zip = await leerZip(exported.bytes, { maxArchivo: 20 * 1024 * 1024, maxTotal: 250 * 1024 * 1024 });
 test(zip.entradas.some(entry => entry.ruta === SCENE_FILE) &&
+  zip.entradas.some(entry => entry.ruta === 'scene3d.json') &&
+  zip.entradas.some(entry => entry.ruta === '3d-assets/demo.glb') &&
   zip.entradas.some(entry => entry.ruta === ENGINE_META) &&
-  zip.entradas.some(entry => entry.ruta === ASSETS_FILE) &&
+  zip.entradas.some(entry => entry.ruta === ASSETS_FILE),
+  'Engine export includes its saved 2D/3D scenes, project metadata, and asset catalogs');
+test(zip.entradas.some(entry => entry.ruta === 'game3d.html' && new TextDecoder().decode(entry.datos).includes('./engine3d/studio.js')),
+  'Engine ZIP includes the standalone 3D game player');
+test(zip.entradas.some(entry => entry.ruta === 'engine3d/studio.js' && entry.datos.length > 10_000_000),
+  'Engine ZIP includes the locally bundled Babylon.js engine and addons');
+test(zip.entradas.some(entry => entry.ruta === 'engine3d/HavokPhysics.wasm' && entry.datos.length > 1_000_000),
+  'Engine ZIP includes the Havok WebAssembly binary');
+test(zip.entradas.some(entry => entry.ruta === 'engine3d/THIRD-PARTY-NOTICES.txt'),
+  'Engine ZIP includes bundled third-party license notices');
+test(
   zip.entradas.some(entry => entry.ruta === 'index.html' && new TextDecoder().decode(entry.datos).includes('NoduStudio Engine') &&
     new TextDecoder().decode(entry.datos).includes('requestAnimationFrame')),
   'Engine exports a complete project ZIP with a standalone playable runtime');
+globalThis.fetch = originalFetch;
 const duplicatedId = await engine.duplicate(projectId);
 test(duplicatedId === `${projectId}-copia` && (await engine.list()).some(item => item.id === duplicatedId && item.engineReady),
   'Engine duplicates projects using project-scoped storage');

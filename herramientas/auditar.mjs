@@ -11,7 +11,20 @@ const E = m => { err++; console.log('✗', m); }, W = m => { av++; console.log('
 const walk = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? (['herramientas', 'node_modules', '.git'].includes(f) ? [] : walk(p)) : [p]; });
 const rel = f => f.replace(R + '/', '');
 const js = walk(R).filter(f => f.endsWith('.js') && !f.includes('/i18n/') && !f.endsWith('sw.js'));
-for (const f of js) for (const m of readFileSync(f, 'utf8').matchAll(/^\s*import\s[^'"\n]*['"]([^'"]+)['"]/gm)) if (!existsSync(resolve(dirname(f), m[1]))) E(`${rel(f)}: import «${m[1]}» no existe`);
+const dependencies = { ...JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).dependencies, ...JSON.parse(readFileSync(join(R, 'package.json'), 'utf8')).devDependencies };
+for (const f of js.filter(file => !file.endsWith('/vendor/engine3d/studio.js') && !file.endsWith('/engine/3d/player.js'))) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/^\s*import\s[^'"\n]*['"]([^'"]+)['"]/gm)) {
+    const specifier = m[1];
+    if (specifier.startsWith('.')) {
+      if (!existsSync(resolve(dirname(f), specifier))) E(`${rel(f)}: import «${specifier}» no existe`);
+      continue;
+    }
+    const packageName = specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
+    if (!dependencies[packageName] || !existsSync(resolve(R, 'node_modules', packageName, 'package.json'))) {
+      E(`${rel(f)}: dependencia «${packageName}» no está declarada e instalada`);
+    }
+  }
+}
 const main = readFileSync(join(R, 'main.js'), 'utf8'), lista = n => [...(main.match(new RegExp(`export const ${n} = \\[([\\s\\S]*?)\\n\\];`))?.[1] || '').matchAll(/\['(\w+)', '([^']+)'\]/g)].map(m => [m[1], m[2]]);
 const act = lista('MODULES'), nombres = new Set(act.map(a => a[0]));
 for (const [n, ruta] of act) {

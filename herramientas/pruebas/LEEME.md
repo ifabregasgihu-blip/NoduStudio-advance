@@ -5,6 +5,8 @@ Todas viven aquí para que no se pierdan. Se ejecutan desde la carpeta raíz del
 | `node herramientas/auditar.mjs` | solo Node | imports, módulos, dependencias, CSS, sw.js y traducciones |
 | `node herramientas/pruebas/base.mjs` | solo Node | módulos base: arranque, datos y sincronización, cuenta, idiomas, temas, lenguajes, archivos, papelera, versiones, móvil y ejecutar; estructura del Inicio, activación/cancelación de la preparación tras autenticar, transiciones y movimiento reducido, y traducciones en español y los siete idiomas adicionales |
 | `node herramientas/pruebas/engine.mjs` | solo Node | esquemas de escena, Tiled/LDtk, tilesets y colisiones, easing, SAT, reglas seguras, audio, guardado de proyectos y exportación ZIP |
+
+Para reconstruir el motor 3D vendorizado después de cambiar sus versiones, ejecuta `npm ci && npm run build:engine3d`; el bundle web, Havok WASM y los avisos de licencia forman parte del ZIP de distribución. `node herramientas/pruebas/engine.mjs` comprueba el catálogo de addons, la persistencia 3D, los límites de modelos y la exportación autónoma del juego.
 | `node herramientas/pruebas/social.mjs` | solo Node | muro, foro, likes, comentarios, notificaciones y las reglas de Firestore (con `herramientas/firestore-falso.js`) |
 | `node herramientas/pruebas/biblioteca.mjs` | solo Node | los 18 ejemplos de código (JS compila, JSON válido, límites de las reglas), los 3 ejemplos visuales importables, filtros, guardar en fragmentos/archivos y compartir en la comunidad |
 | `node herramientas/pruebas/moderacion.mjs` | solo Node | denuncias, borrar contenido, suspensiones y que las reglas los protegen |

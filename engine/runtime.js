@@ -1,15 +1,16 @@
 import { validarReglas } from './compat.js';
 
-export const ENGINE_VERSION = '0.2.0 Alpha';
+export const ENGINE_VERSION = '0.3.0 Alpha';
 export const ENGINE_CHANGES = {
   added: [
     'Editor local de escenas 2D con entidades editables, física básica y comportamiento de juego.',
     'Vista previa aislada y exportación web autónoma de escenas.',
     'Gestión de proyectos y recursos gráficos y de audio locales.',
-    'Importación de mapas Tiled y niveles LDtk, movimiento con easing, colisiones poligonales SAT, mezclador de audio y reglas visuales de eventos.'
+    'Importación de mapas Tiled y niveles LDtk, movimiento con easing, colisiones poligonales SAT, mezclador de audio y reglas visuales de eventos.',
+    'Estudio 3D Babylon.js offline con 57 addons locales, físicas Havok/Rapier/Cannon, importación glTF/OBJ/STL y exportación GLB.'
   ],
   fixed: [],
-  issues: ['El runtime es 2D y local; las capas de colisión de tiles funcionan como plataformas sólidas descendentes, no como un motor de físicas completo.'],
+  issues: ['El runtime 2D conserva colisión de tiles descendente; la física 3D ofrece Havok, Rapier y Cannon con perfiles básicos que pueden ajustarse por proyecto.'],
   progress: []
 };
 

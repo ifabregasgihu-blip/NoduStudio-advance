@@ -21,3 +21,11 @@ Engine adapta formatos y patrones de seis proyectos públicos sin copiar ni empa
 - No se descarga código ni se hacen llamadas de red durante la importación o la ejecución. La vista previa mantiene `sandbox="allow-scripts"` y Content Security Policy con `connect-src 'none'`.
 
 Las adaptaciones son interoperabilidad y componentes acotados, no compatibilidad completa con los motores o editores upstream. Los proyectos Tiled/LDtk originales conservan su formato fuera de las funciones expresamente indicadas.
+
+## Estudio 3D Babylon.js
+
+El estudio 3D y los proyectos exportados usan un bundle local de Babylon.js 9.40.0 (paquetes `core`, `addons`, `gui`, `loaders`, `materials`, `post-processes`, `procedural-textures` y `serializers`). El catálogo de la app contiene 57 herramientas. La física integra `@babylonjs/havok` 1.3.14, Rapier 0.21.0 y Cannon.js 0.20.0; esbuild 0.28.2 genera el bundle. Las versiones exactas y sus avisos legales están en `package-lock.json` y `vendor/engine3d/THIRD-PARTY-NOTICES.txt`.
+
+Los paquetes Babylon.js se publican bajo Apache-2.0; Havok y Cannon.js, bajo MIT; Rapier, bajo Apache-2.0; y esbuild, bajo MIT. La distribución incluye los textos de licencia disponibles en cada paquete, junto al runtime y el binario Havok WASM. El bundle no carga código desde CDN.
+
+Se importan modelos GLB, glTF, OBJ y STL en archivos individuales de hasta 50 MB (200 MB de modelos por proyecto), y se exportan escenas como GLB. Los glTF que necesitan recursos externos deben convertirse a GLB o incorporar esos recursos en el propio archivo; se importa un archivo por operación. El ZIP de Engine admite hasta 256 MB y añade `game3d.html`, las escenas del proyecto, modelos, runtime y avisos. Límites, reconstrucción y extensión del catálogo se explican en [`3d/README.md`](3d/README.md).
