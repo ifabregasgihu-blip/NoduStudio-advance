@@ -2,8 +2,13 @@
   "name": "nodustudio-advance",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
-    "build:engine3d": "node engine/3d/build.mjs"
+    "audit": "node herramientas/auditar.mjs",
+    "build:engine3d": "node engine/3d/build.mjs",
+    "test:node": "node herramientas/pruebas/run-node.mjs"
   },
   "devDependencies": {
     "@babylonjs/addons": "9.40.0",

@@ -6,7 +6,10 @@ let ok = 0; const T = (c, m) => { if (!c) { console.log('FALLA:', m); process.ex
 T(JSON.stringify(MOD.parseRef('wall/abc')) === '{"col":"wall","id":"abc"}' && MOD.parseRef('users/x') === null && MOD.parseRef('wall') === null && MOD.parseRef('') === null, 'parseRef solo acepta wall, forum y library');
 T(UI.itemsMisCosas('nube', true).some(i => i.ruta === 'admin') && !UI.itemsMisCosas('nube', false).some(i => i.ruta === 'admin') && !UI.itemsMisCosas('invitado').some(i => i.ruta === 'admin'), 'el menú ofrece Moderación solo a administradores');
 const falso = crearFalso(), app = createApp(); app.render = () => {}; app.toast = () => {}; const dat = datosMod.init(app); dat._test.setFirebase(falso.F);
-let actual = null; const apis = { datos: dat, lenguajes: Len.init(app), cuenta: { usuario: () => actual, alEliminar() {} } }; app.use = n => apis[n]; app.has = n => n in apis;
+let actual = null; const projectTools = { list: async () => [], exportProject: async () => ({ name: 'proyecto.zip', bytes: new Uint8Array() }), duplicate: async id => `${id}-copia` };
+const apis = { datos: dat, lenguajes: Len.init(app), cuenta: { usuario: () => actual, alEliminar() {} },
+  engine: { api: name => { if (name !== 'projects') throw new Error(`API Engine desconocida: ${name}`); return projectTools; } } };
+app.use = n => apis[n]; app.has = n => n in apis;
 const mf = MF.init(app); apis.muroforo = mf; const mod = MOD.default.init(app); apis.moderacion = mod;
 const ent = (uid, admin = false) => { falso.entrarComo({ uid, email: uid + '@x.com', nombre: uid[0].toUpperCase() + uid.slice(1), verified: true, admin }); actual = { uid, email: uid + '@x.com', nombre: uid[0].toUpperCase() + uid.slice(1), verificado: true, admin }; };
 const F = falso.F.f, db = falso.F.db;

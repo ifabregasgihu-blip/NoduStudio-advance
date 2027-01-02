@@ -55,6 +55,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
     <p class="engine-disclosure">Los proyectos, escenas y recursos permanecen en este dispositivo hasta que los sincronices o exportes. El runtime bloquea conexiones y scripts externos; no ejecuta código arbitrario.</p>
   </main>`;
   const $ = selector => el.querySelector(selector), status = $('[data-engine-status]');
+  const root = $('.engine-page');
   const canvas = $('[data-engine-canvas]');
   const stage = $('.engine-stage');
   const entitySelect = $('[data-engine-entity]'), entityForm = $('[data-engine-entity-form]');
@@ -262,7 +263,6 @@ export default async function pintarStudio(engine, el, ctx, app) {
     const button = event.target.closest('button');
     if (!button) return;
     if (button.matches('[data-engine-create]')) createProject();
-    else if (button.matches('[data-engine-3d-open]')) open3D();
     else if (button.matches('[data-engine-save]')) saveScene();
     else if (button.matches('[data-engine-preview]')) openPreview();
     else if (button.matches('[data-engine-close-preview]')) { $('[data-engine-preview-panel]').hidden = true; $('[data-engine-frame]').srcdoc = ''; }
@@ -352,7 +352,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
     }
     if (event.target.matches('[data-engine-audio-catalog]')) $('[data-engine-import-audio]').disabled = !event.target.value || !project;
   };
-  el.addEventListener('click', click); el.addEventListener('change', change);
+  root.addEventListener('click', click); $('[data-engine-3d-open]').addEventListener('click', open3D); el.addEventListener('change', change);
   canvas.addEventListener('pointerdown', pointerDown); canvas.addEventListener('pointermove', pointerMove);
   canvas.addEventListener('pointerup', pointerUp); canvas.addEventListener('pointercancel', pointerUp);
   resizeObserver = new ResizeObserver(draw); resizeObserver.observe(canvas);
@@ -365,7 +365,7 @@ export default async function pintarStudio(engine, el, ctx, app) {
   } catch (error) { setStatus(error.message || 'No se pudieron cargar los proyectos locales.'); }
   return () => {
     alive = false; cancelAnimationFrame(drawFrame); resizeObserver?.disconnect();
-    el.removeEventListener('click', click); el.removeEventListener('change', change);
+    root.removeEventListener('click', click); $('[data-engine-3d-open]').removeEventListener('click', open3D); el.removeEventListener('change', change);
     canvas.removeEventListener('pointerdown', pointerDown); canvas.removeEventListener('pointermove', pointerMove);
     canvas.removeEventListener('pointerup', pointerUp); canvas.removeEventListener('pointercancel', pointerUp);
     $('[data-engine-frame]')?.removeAttribute('srcdoc');

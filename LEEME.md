@@ -80,7 +80,7 @@ Los documentos de más de 200.000 caracteres siguen siendo editables, pero el ed
 
 **Versión de NoduStudio Labs: 0.5.0 Alpha.** Además de las capacidades de análisis y publicación descritas abajo, Labs puede exportar e importar las comprobaciones literales de un proyecto como JSON versionado. La importación valida estructura, límites y rutas existentes, y las reglas continúan ejecutándose al analizar y al revisar una publicación; no se ejecuta código de suite arbitraria. El inventario de cada proyecto web muestra archivos, tamaños y estado de escena, y permite abrir Engine, duplicar el proyecto o exportarlo como ZIP. La pestaña **Proyectos locales** de `/#admin` ofrece estas mismas acciones sobre los proyectos locales visibles en este dispositivo; no consulta proyectos de otras cuentas ni administra infraestructura de NoduStudio.
 
-**NoduStudio Engine 0.3.0 Alpha:** crea juegos 2D con importación Tiled/LDtk, SAT, easing y reglas tipadas; añade un estudio Babylon.js 3D con **57 herramientas/addons** para modelado, 11 materiales especializados, nueve texturas procedurales, cámaras, luces, postprocesado, GUI, animación, física Cannon/Havok/Rapier, importación glTF/GLB/OBJ/STL y exportación GLB. Los motores 3D, loaders, materiales, GUI, serializers y físicas se incluyen en un bundle local Apache-2.0/MIT; no se descargan desde CDN. Cada modelo importado puede ocupar hasta 50 MB y un proyecto admite hasta 200 MB de modelos; la exportación ZIP tiene un máximo de 256 MB e incluye el runtime WebGL y los avisos de licencias. Las escenas 3D se guardan por proyecto en el almacenamiento local. Consulta [`engine/3d/README.md`](engine/3d/README.md) y [`engine/INTEGRACIONES.md`](engine/INTEGRACIONES.md) para construcción, límites y licencias.
+**NoduStudio Engine 0.3.0 Alpha:** crea juegos 2D con importación Tiled/LDtk, SAT, easing y reglas tipadas; añade un estudio Babylon.js 3D con **57 herramientas/addons** para modelado, materiales, texturas procedurales, cámaras, iluminación, postprocesado, GUI, animación y física Cannon/Havok/Rapier. Las categorías se pueden plegar y buscar; los controles táctiles tienen objetivos amplios. Importa GLB/glTF/OBJ/STL y exporta GLB. Las librerías se distribuyen en un bundle local Apache-2.0/MIT, sin descargas desde CDN durante el uso. Cada modelo ocupa hasta 50 MB y un proyecto admite hasta 200 MB; la exportación ZIP admite hasta 256 MB e incluye el runtime WebGL y avisos de licencias. Las escenas 3D se guardan por proyecto en este dispositivo. Consulta [`engine/3d/README.md`](engine/3d/README.md) para reconstrucción, límites y licencias.
 
 **Canales y entrega controlada:** cada proyecto puede conservar hasta 20 perfiles locales con nombre, proveedor, destino, entorno (`production`, `staging` o `preview`), canal (`stable`, `beta` o `preview`) y versión SemVer. Los perfiles no guardan credenciales. Las etiquetas no crean por sí mismas aislamiento en Netlify o GitHub Pages: configura destinos distintos (por ejemplo, Site IDs de Netlify separados o repositorios GitHub separados) para separar entornos. Una publicación con versión se bloquea si el proveedor del perfil no coincide con el proveedor de destino elegido o si se intenta publicar el canal `preview` en `production`.
 
@@ -159,7 +159,7 @@ La app usa módulos de JavaScript (`import`). **Los navegadores no los cargan co
 ## 2. Si algo falla
 1. Abre la consola del navegador (F12). El arranque explica el problema en pantalla y en la consola.
 2. Desde la consola puedes inspeccionar la app: `__app.use('datos').status()`, `__app.use('idiomas').faltan()` (textos sin traducir), `__app.routes`.
-3. Antes de subir cambios: `node herramientas/auditar.mjs` revisa imports, módulos, dependencias, variables CSS, sw.js y traducciones.
+3. Antes de subir cambios, ejecuta la verificación documentada en `herramientas/pruebas/LEEME.md` (instalación reproducible, auditoría y todas las pruebas Node).
 
 ## 3. Estructura (27 módulos activos y la librería ZIP)
 - Raíz: `index.html` · `styles.css` · `main.js` (arranque, rutas, bus) · `lanzador.js` (Launcher y tarjetas) · `sw.js` (sin conexión) · `manifest.json` · `_redirects` · `_headers`
@@ -185,8 +185,8 @@ La app usa módulos de JavaScript (`import`). **Los navegadores no los cargan co
 ## 4. Añadir un módulo
 1. Crear el archivo con `export default { name, deps, init(app){ return api }, routes:{ ruta(el,ctx,app){} } }`.
 2. Mover su línea de `PROXIMOS` a `MODULES` en `main.js` y añadir su ruta a `ARCHIVOS` en `sw.js` (y subir `V`).
-3. Textos nuevos: escribirlos en español dentro de `t('...')` y añadirlos a `interfaz/i18n/*.js`.
-4. Ejecutar `node herramientas/auditar.mjs`.
+3. Textos nuevos: escribirlos en español dentro de `t('...')` y añadirlos a los siete diccionarios de `interfaz/i18n/*.js`; cubrirlos en la prueba de traducciones.
+4. Ejecutar `npm ci`, `npm run audit` y `npm run test:node`.
 
 ## 5. Pasos pendientes en Firebase / alojamiento
 - Firebase > Authentication: activar Google y Correo/contraseña; para el alojamiento oficial, añadir `srshadowmaw.github.io` en "Dominios autorizados". Si se usa otro alojamiento, añadir también su dominio.
@@ -198,7 +198,7 @@ La app usa módulos de JavaScript (`import`). **Los navegadores no los cargan co
 1. `cuenta/legal.js`: rellena el objeto `LEGAL` (responsable, correo, país, edad mínima) y pide que un abogado revise los textos.
 2. Firebase: activa Google y Correo/contraseña, añade tu dominio de Netlify, pega `servidor/firestore.rules` y crea los 2 índices (ver `servidor/LEEME.md`). Para ver el panel de Moderación, hazte administrador con `servidor/set-admin.js`.
 3. Iconos: `assets/iconos/` son provisionales; cámbialos por los tuyos (mismos nombres y tamaños).
-4. Ejecuta las pruebas: `node herramientas/auditar.mjs` y el resto de `herramientas/pruebas/LEEME.md`.
+4. Ejecuta las pruebas: `npm ci`, `npm run audit`, `npm run test:node` y el recorrido Playwright descrito en `herramientas/pruebas/LEEME.md`.
 5. Para publicar el Launcher, despliega este repositorio con el workflow de GitHub Pages. Si Pages aún no está activado, selecciónalo en **Settings → Pages → GitHub Actions**. Configura el dominio de publicación en Firebase Authentication. Después prueba el sitio en móvil y escritorio; en iPhone, también instalado con Compartir → Añadir a pantalla de inicio.
 
 ## 7. Importar, exportar y carpetas
@@ -307,7 +307,7 @@ Detalle técnico en la cabecera de `ejecucion/sandbox.js`. Resumen:
 - **Números visibles:** cambia `LAUNCHER_VERSION` en `lanzador.js` solo para el Launcher, y `VERSION` en `main.js` para el IDE. Cada pantalla de novedades muestra el dato de su producto sin mezclar ciclos de publicación.
 - **Notas de versión:** actualiza `TABLERO_VERSION` en `interfaz/ui.js` con cambios verificables, correcciones, limitaciones conocidas y trabajo en curso. No presentes una prueba pendiente como una incidencia confirmada.
 - **Documentación:** actualiza este archivo y el README del repositorio de publicación en cada entrega, incluyendo versión, cambios para usuarios, cómo probar y cómo desplegar. Mantén las notas técnicas históricas separadas de las instrucciones vigentes.
-- **Comprobaciones mínimas:** `node herramientas/auditar.mjs` y las pruebas relacionadas de `herramientas/pruebas/`; consulta `herramientas/pruebas/LEEME.md` para el inventario completo.
+- **Comprobaciones mínimas:** `npm run audit` y `npm run test:node`; para el recorrido de navegador, prepara Playwright/Chromium y sigue `herramientas/pruebas/LEEME.md`.
 - **Despliegue del Launcher:** publica el contenido completo de este repositorio desde `main` mediante el workflow `Deploy NoduStudio to GitHub Pages`. El código del IDE y el Launcher se sirven desde la misma aplicación.
 - **ZIP completo:** incluye el contenido del proyecto con una carpeta raíz que indique la versión y excluye `.git/`. Antes de compartirlo, valida la integridad del ZIP y confirma que contiene todos los archivos del proyecto.
 - **Roadmap de auditoría:** consulta [`ROADMAP.md`](ROADMAP.md) para el estado comprobado de los seis hallazgos recientes y los siguientes pasos. El tamaño Firestore usa una estimación conservadora de los bytes UTF-8 del JSON serializado más campos de documento; no equivale a una medición interna del SDK.

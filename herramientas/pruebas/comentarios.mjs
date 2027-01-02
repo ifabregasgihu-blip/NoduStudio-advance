@@ -7,7 +7,10 @@ let ok = 0; const T = (c, m) => { if (!c) { console.log('FALLA:', m); process.ex
 T(CO.validar({ texto: '' }).error === 'Escribe un mensaje' && CO.validar({ texto: '   ' }).error && CO.validar({ texto: 'x'.repeat(1501) }).error === 'El mensaje es demasiado largo' && CO.validar({ texto: 'hola', tipo: 'bug' }).tipo === 'bug' && CO.validar({ texto: 'hola', tipo: 'hackeo' }).tipo === 'otro', 'validar: vacío, largo y tipo desconocido -> otro');
 const tc = CO.tecnico({ version: '1.0', ua: 'u'.repeat(400), ancho: 390, alto: 800, idioma: 'es', ruta: '#/ide', modo: 'nube', standalone: 1, online: false }); T(tc.ua.length === 250 && tc.vp === '390x800' && tc.standalone === true && tc.online === false && Object.keys(tc).length === 8, 'tecnico: recorta a lo que aceptan las reglas');
 const falso = crearFalso(), app = createApp(); app.render = () => {}; app.toast = () => {}; const dat = datosMod.init(app); dat._test.setFirebase(falso.F);
-let actual = null; const apis = { datos: dat, lenguajes: Len.init(app), cuenta: { usuario: () => actual, modo: () => (actual ? 'nube' : null), alEliminar() {} } }; app.use = n => apis[n]; app.has = n => n in apis;
+let actual = null; const projectTools = { list: async () => [], exportProject: async () => ({ name: 'proyecto.zip', bytes: new Uint8Array() }), duplicate: async id => `${id}-copia` };
+const apis = { datos: dat, lenguajes: Len.init(app), cuenta: { usuario: () => actual, modo: () => (actual ? 'nube' : null), alEliminar() {} },
+  engine: { api: name => { if (name !== 'projects') throw new Error(`API Engine desconocida: ${name}`); return projectTools; } } };
+app.use = n => apis[n]; app.has = n => n in apis;
 apis.muroforo = MF.init(app); const co = CO.default.init(app); apis.comentarios = co; const mod = MOD.init(app); apis.moderacion = mod;
 const ent = (uid, { verified = true, admin = false } = {}) => { falso.entrarComo({ uid, email: uid + '@x.com', nombre: uid[0].toUpperCase() + uid.slice(1), verified, admin }); actual = { uid, email: uid + '@x.com', nombre: uid[0].toUpperCase() + uid.slice(1), verificado: verified, admin }; };
 const F = falso.F.f, db = falso.F.db, docs = () => [...falso.store].filter(([k]) => /^feedback\/[^/]+$/.test(k));

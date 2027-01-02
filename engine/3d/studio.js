@@ -235,7 +235,10 @@ export async function mountBabylonStudio(host, projects, projectId, setStatus, o
       const link = document.createElement('a'); link.href = URL.createObjectURL(file); link.download = 'nodustudio-scene.glb'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       setStatus('Escena exportada como GLB.');
     },
-    screenshot: () => BABYLON.Tools.CreateScreenshotUsingRenderTarget(engine, scene.activeCamera, { width: 1600, height: 900 }),
+    screenshot: () => {
+      const image = canvas.toDataURL('image/png');
+      const link = document.createElement('a'); link.href = image; link.download = 'nodustudio-scene.png'; link.click();
+    },
     stats: () => { const text = `Mallas: ${scene.meshes.length} · vértices: ${scene.getTotalVertices().toLocaleString()} · luces: ${scene.lights.length} · addons: ${ENGINE3D_ADDON_COUNT}`; panel.querySelector('[data-3d-hint]').textContent = text; setStatus(text); }
   };
   handlers['html-mesh'] = () => {
@@ -279,9 +282,9 @@ export async function mountBabylonStudio(host, projects, projectId, setStatus, o
       groups.get(addon.category).push(addon);
     }
     panel.querySelector('[data-3d-addon-groups]').innerHTML = [...groups].map(([category, addons]) =>
-      `<section class="engine3d-addon-group"><h3>${safe(category)} <small>${addons.length}</small></h3><div>${addons.map(addon =>
+      `<details class="engine3d-addon-group" ${selectedFilter || category === 'Modelado' ? 'open' : ''}><summary>${safe(category)} <small>${addons.length}</small></summary><div>${addons.map(addon =>
         `<button class="engine3d-addon" type="button" data-3d-addon="${safe(addon.id)}" title="${safe(addon.name)}">${safe(addon.name)}</button>`
-      ).join('')}</div></section>`
+      ).join('')}</div></details>`
     ).join('') || '<p>No hay addons que coincidan.</p>';
   };
   renderToolGroups('');
@@ -338,8 +341,10 @@ export async function mountBabylonStudio(host, projects, projectId, setStatus, o
       setStatus(`${ENGINE3D_ADDONS.find(addon => addon.id === id)?.name || id} activado.`);
     } catch (error) { setStatus(error?.message || 'No se pudo activar el addon 3D.'); }
   };
+  const onInput = event => {
+    if (event.target.matches('[data-3d-search]')) renderToolGroups(event.target.value);
+  };
   const onChange = async event => {
-    if (event.target.matches('[data-3d-search]')) { renderToolGroups(event.target.value); return; }
     if (!event.target.matches('[data-3d-import]')) return;
     const file = event.target.files?.[0]; event.target.value = '';
     if (!file) return;
@@ -360,14 +365,14 @@ export async function mountBabylonStudio(host, projects, projectId, setStatus, o
   };
   const onResize = () => engine.resize();
   const onPick = event => { const pick = scene.pick(scene.pointerX, scene.pointerY); if (pick?.hit && pick.pickedMesh) chooseMesh(pick.pickedMesh); };
-  panel.addEventListener('click', onClick); panel.addEventListener('change', onChange);
+  panel.addEventListener('click', onClick); panel.addEventListener('input', onInput); panel.addEventListener('change', onChange);
   scene.onPointerObservable.add(onPick, BABYLON.PointerEventTypes.POINTERPICK);
   window.addEventListener('resize', onResize);
   await restore();
   if (!allMeshes().length) { addMesh('ground', 'Suelo'); addMesh('box', 'Cubo'); }
   engine.runRenderLoop(() => { if (!disposed) scene.render(); });
   const shutdown = () => {
-    disposed = true; engine.stopRenderLoop(); panel.removeEventListener('click', onClick); panel.removeEventListener('change', onChange);
+    disposed = true; engine.stopRenderLoop(); panel.removeEventListener('click', onClick); panel.removeEventListener('input', onInput); panel.removeEventListener('change', onChange);
     scene.onPointerObservable.clear(); window.removeEventListener('resize', onResize);
     if (rapierObserver) scene.onBeforeRenderObservable.remove(rapierObserver);
     scene.dispose(); engine.dispose(); panel.remove();

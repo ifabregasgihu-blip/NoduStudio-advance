@@ -8,8 +8,9 @@ def ok(c, m):
 ANA = "{uid:'ana',email:'ana@x.com',nombre:'Ana',verified:true}"; BOB = "{uid:'bob',email:'bob@x.com',nombre:'Bob',verified:true}"
 with sync_playwright() as p:
     launch_options = {'executable_path': os.environ['CHROME_BIN']} if os.environ.get('CHROME_BIN') else {}
-    b = p.chromium.launch(**launch_options); ctx = b.new_context(viewport={'width': 390, 'height': 800}, locale='es-ES'); pg = ctx.new_page(); errs = []
+    b = p.chromium.launch(**launch_options); ctx = b.new_context(viewport={'width': 390, 'height': 800}, locale='es-ES'); pg = ctx.new_page(); errs = []; request_failures = []
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('requestfailed', lambda request: request_failures.append(f'{request.url}: {request.failure}'))
     W = pg.wait_for_timeout
     def texto(s):  # reemplaza todo el texto del editor
         pg.locator('.ta').evaluate("(e,t)=>{e.focus();e.select();document.execCommand('insertText',false,t)}", s); W(250)
@@ -179,7 +180,7 @@ with sync_playwright() as p:
     pg.goto(B + '#/plazos'); W(500); pg.click('[data-a=borrar]'); W(300); pg.click('.dlg .btn-peligro'); W(500); ok('Aún no tienes plazos' in pg.inner_text('#view'), 'plazos: eliminar')
     labs_folder, destination_folder = pg.evaluate("""async()=>{const C=__app.use('creador'),A=__app.use('archivos'),a=await C.crear({nombre:'Labs smoke',modo:'simple',tipo:'web'}),b=await C.crear({nombre:'Labs destination',modo:'simple',tipo:'web'}),starter=(await A.lista()).find(f=>f.name===b.carpeta+'/index.html');await A.borrar(starter.id);return [a.carpeta,b.carpeta]}""")
     pg.goto(B + '#/labs?project=' + labs_folder); W(900); ok(pg.locator('.labs-page').is_visible() and pg.input_value('[data-labs-project]') == labs_folder, 'Labs abre el proyecto web seleccionado')
-    ok('0.4.0 ALPHA' in pg.inner_text('.labs-head'), 'Labs muestra su versión independiente')
+    ok('0.5.0 ALPHA' in pg.inner_text('.labs-head'), 'Labs muestra su versión independiente')
     ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'Labs móvil no ensancha la página')
     pg.click('[data-labs-audit]'); pg.wait_for_function("document.querySelector('[data-labs-counts]')?.textContent.includes('0 errores')", timeout=5000)
     ok('No hay errores bloqueantes' in pg.inner_text('[data-labs-status]') and pg.locator('.labs-issue.is-ok').count() == 1, 'Labs analiza una plantilla web sin errores bloqueantes')
@@ -255,6 +256,43 @@ with sync_playwright() as p:
     pg.click('.dlg [data-n]'); pg.click('[data-labs-audit]'); pg.wait_for_function("document.querySelector('[data-labs-counts]')?.textContent.includes('0 errores')", timeout=5000)
     pg.click('[data-labs-ai]'); W(900)
     ok(pg.evaluate('location.hash').startswith('#/ia?scope=ide') and pg.input_value('#ai-module-target') == 'ide' and pg.input_value('#ai-prompt').startswith('Analiza el informe de NoduStudio Labs'), 'Labs adjunta el informe al contexto de IDE en NoduStudio AI sin enviar la consulta')
+    pg.goto(B + '#/engine'); pg.wait_for_selector('[data-engine-create]', timeout=8000)
+    pg.fill('[data-engine-new-name]', 'Prueba Engine 3D'); pg.click('[data-engine-create]')
+    pg.wait_for_function("document.querySelector('[data-engine-3d-open]')?.disabled === false", timeout=8000)
+    pg.click('[data-engine-3d-open]')
+    try:
+        pg.wait_for_selector('[data-3d-canvas]', state='visible', timeout=45000)
+    except Exception as error:
+        panel_state = pg.locator('[data-engine-3d]').evaluate("(e)=>({hidden:e.hidden,status:document.querySelector('[data-engine-status]').textContent})")
+        ok(False, f"Engine 3D no terminó de cargar: {error} · estado={panel_state} · consola={errs[-5:]} · red={request_failures[-5:]}")
+    if not pg.locator('[data-3d-canvas]').count():
+        ok(False, f"Engine 3D no creó el canvas · consola={errs[-5:]} · red={request_failures[-5:]}")
+        pg.evaluate('__app.use("datos").setSetting("idioma","en")'); pg.reload(); W(1500); ok('Home' in pg.inner_text('#nav'), 'cambio de idioma a inglés')
+        malos = [e for e in errs if 'Failed to load resource' not in e and 'gstatic' not in e and 'ERR_' not in e]
+        ok(not malos, 'sin errores de consola %s' % malos[:2]); b.close()
+        print('\nhumo.py:', 'TODO BIEN' if not fallos else f'{fallos} FALLOS'); sys.exit(1 if fallos else 0)
+    addon_count = pg.locator('[data-3d-addon]').count()
+    category_count = pg.locator('.engine3d-addon-group').count()
+    ok(addon_count == 57 and category_count >= 8, f'Engine abre el estudio integrado con 57 herramientas categorizadas ({addon_count} herramientas, {category_count} categorías)')
+    ok(pg.locator('.engine3d-addon-group:not([open])').count() > 0 and pg.locator('.engine3d-addon-group summary').first.evaluate('(e)=>e.getBoundingClientRect().height>=44') and pg.locator('[data-3d-addon]').first.evaluate('(e)=>e.getBoundingClientRect().height>=44'), 'Engine 3D: categorías plegables y controles táctiles amplios')
+    pg.fill('[data-3d-search]', 'physics-havok'); pg.wait_for_function("document.querySelectorAll('[data-3d-addon]').length===1")
+    ok(pg.locator('[data-3d-addon]').count() == 1, 'Engine 3D: buscar un addon filtra el catálogo y abre su categoría')
+    pg.fill('[data-3d-search]', '')
+    pg.locator('[data-3d-import]').set_input_files({'name': 'triangle.obj', 'mimeType': 'text/plain', 'buffer': b'o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'})
+    pg.wait_for_function("document.querySelector('[data-engine-status]')?.textContent.includes('importado y guardado')", timeout=10000)
+    pg.click('[data-3d-save]'); pg.wait_for_function("document.querySelector('[data-engine-status]')?.textContent.includes('Escena 3D guardada')", timeout=5000)
+    saved_model = pg.evaluate("""async()=>{const api=__app.use('engine').api('projects'),id=document.querySelector('[data-engine-project]').value;const scene=await api.load3d(id);return scene.models.length===1&&scene.assets.length===1&&scene.assets[0].name.endsWith('.obj')}""")
+    ok(saved_model, 'Engine 3D guarda el modelo y la escena mediante la API local del proyecto')
+    with pg.expect_download() as glb_download: pg.click('[data-3d-export]')
+    ok(glb_download.value.suggested_filename.endswith('.glb'), 'Engine 3D exporta una escena como GLB descargable')
+    pg.fill('[data-3d-search]', 'screenshot'); pg.wait_for_function("document.querySelectorAll('[data-3d-addon]').length===1")
+    try:
+        with pg.expect_download(timeout=12000) as screenshot_download: pg.click('[data-3d-addon="screenshot"]')
+        screenshot_name = screenshot_download.value.suggested_filename
+    except Exception:
+        screenshot_name = ''
+    ok(screenshot_name.endswith('.png'), f"Engine 3D descarga una captura PNG de la escena ({screenshot_name or pg.locator('[data-engine-status]').inner_text()})")
+    pg.click('[data-3d-close]'); pg.wait_for_selector('[data-3d-canvas]', state='detached', timeout=5000)
     pg.evaluate('__app.use("datos").setSetting("idioma","en")'); pg.reload(); W(1500); ok('Home' in pg.inner_text('#nav'), 'cambio de idioma a inglés')
     malos = [e for e in errs if 'Failed to load resource' not in e and 'gstatic' not in e and 'ERR_' not in e]; ok(not malos, 'sin errores de consola %s' % malos[:2]); b.close()
 print('\nhumo.py:', 'TODO BIEN' if not fallos else f'{fallos} FALLOS'); sys.exit(1 if fallos else 0)

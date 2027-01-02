@@ -4,7 +4,7 @@ El estudio 3D se ejecuta dentro de NoduStudio Engine y usa Babylon.js 9.40.0. El
 
 ## Herramientas
 
-El catálogo contiene 57 acciones agrupadas en modelado, materiales, texturas procedurales, cámaras, iluminación, postprocesado, interfaz y lógica, física, e importación/exportación. Incluye geometrías básicas, once materiales, nueve texturas, cámaras orbital/libre/de seguimiento, luces y sombras, efectos visuales, GUI, partículas, gizmos, animación, estadísticas y captura PNG. Para física se incluyen Cannon.js, Havok y Rapier. Los cambios de escena se guardan en el proyecto local; los modelos importados quedan en `3d-assets/`.
+El catálogo contiene 57 acciones agrupadas en modelado, materiales, texturas procedurales, cámaras, iluminación, postprocesado, interfaz y lógica, física, e importación/exportación. Incluye geometrías básicas, once materiales, nueve texturas, cámaras orbital/libre/de seguimiento, luces y sombras, efectos visuales, GUI, partículas, gizmos, animación, estadísticas y captura PNG. Para física se incluyen Cannon.js, Havok y Rapier. Busca por nombre, categoría o identificador; las categorías se pueden plegar y solo Modelado comienza abierto para mantener el panel manejable. Los botones y controles táctiles tienen al menos 44 px de altura. Los cambios de escena se guardan en el proyecto local; los modelos importados quedan en `3d-assets/`.
 
 ## Formatos y límites
 

@@ -2,11 +2,12 @@
 Todas viven aquí para que no se pierdan. Se ejecutan desde la carpeta raíz del proyecto.
 | Qué | Cómo | Qué comprueba |
 |---|---|---|
-| `node herramientas/auditar.mjs` | solo Node | imports, módulos, dependencias, CSS, sw.js y traducciones |
+| `npm ci && npm run audit` | Node.js 22.5+ | instala las dependencias fijadas y revisa imports, módulos, dependencias, CSS, sw.js y traducciones |
+| `npm run test:node` | Node.js 22.5+ | ejecuta secuencialmente los 20 archivos de regresión `.mjs` y falla si cualquiera falla |
 | `node herramientas/pruebas/base.mjs` | solo Node | módulos base: arranque, datos y sincronización, cuenta, idiomas, temas, lenguajes, archivos, papelera, versiones, móvil y ejecutar; estructura del Inicio, activación/cancelación de la preparación tras autenticar, transiciones y movimiento reducido, y traducciones en español y los siete idiomas adicionales |
 | `node herramientas/pruebas/engine.mjs` | solo Node | esquemas de escena, Tiled/LDtk, tilesets y colisiones, easing, SAT, reglas seguras, audio, guardado de proyectos y exportación ZIP |
 
-Para reconstruir el motor 3D vendorizado después de cambiar sus versiones, ejecuta `npm ci && npm run build:engine3d`; el bundle web, Havok WASM y los avisos de licencia forman parte del ZIP de distribución. `node herramientas/pruebas/engine.mjs` comprueba el catálogo de addons, la persistencia 3D, los límites de modelos y la exportación autónoma del juego.
+Para reconstruir el motor 3D vendorizado después de cambiar sus versiones, ejecuta `npm ci && npm run build:engine3d`; el bundle web, Havok WASM y los avisos de licencia forman parte del ZIP de distribución. `engine.mjs` comprueba el catálogo de addons, la persistencia 3D, los límites de modelos y la exportación autónoma del juego.
 | `node herramientas/pruebas/social.mjs` | solo Node | muro, foro, likes, comentarios, notificaciones y las reglas de Firestore (con `herramientas/firestore-falso.js`) |
 | `node herramientas/pruebas/biblioteca.mjs` | solo Node | los 18 ejemplos de código (JS compila, JSON válido, límites de las reglas), los 3 ejemplos visuales importables, filtros, guardar en fragmentos/archivos y compartir en la comunidad |
 | `node herramientas/pruebas/moderacion.mjs` | solo Node | denuncias, borrar contenido, suspensiones y que las reglas los protegen |
@@ -27,6 +28,6 @@ Para reconstruir el motor 3D vendorizado después de cambiar sus versiones, ejec
 | `node herramientas/pruebas/comentarios.mjs` | solo Node | comentarios y reportes: validar, enviar, límite diario, reglas y gestión desde el panel |
 | `node herramientas/pruebas/zip.mjs` | solo Node (Python opcional) | el ZIP: crear, leer, ataques (zip slip y bombas ZIP), importar y exportar proyectos |
 | `node herramientas/pruebas/legal.mjs` | solo Node | textos legales: coherencia es/en, datos del responsable, y que lo que prometen existe en la app |
-| `python3 herramientas/pruebas/humo.py` | Chromium + servidor (ver cabecera del archivo) | recorrido completo en móvil: acceso, Graphics (lienzo, modos, Fabric.js y ajustes), IDE, vista previa, insertar, buscar, versiones, proyectos, temas, perfil, login simulado, social, campanita, Labs→AI e idiomas; cubre verificación, confianza y revocación, importación entre proyectos, suites, perfiles y estado de publicación; valida también Graphics e IDE en escritorio |
+| `python3 herramientas/pruebas/humo.py` | Playwright/Chromium + servidor (ver cabecera del archivo) | recorrido en móvil por acceso, Graphics, IDE, proyectos, Labs, idiomas y Engine 3D (categorías, búsqueda, import OBJ, API de guardado, descargas GLB/PNG); también valida Graphics e IDE en escritorio |
 `firestore-falso.js` copia a mano las reglas de `servidor/firestore.rules`: si cambias las reglas, cambia también la función `puede()` de ese archivo.
 | `python3 herramientas/pruebas/capturas.py CARPETA` | Chromium + servidor | capturas de las pantallas principales en móvil, tablet y PC para revisarlas a ojo |

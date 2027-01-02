@@ -27,16 +27,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install pinned 3D build dependencies
+        run: npm ci
+
+      - name: Build offline Babylon runtime
+        run: npm run build:engine3d
+
       - name: Run static audit
-        run: node herramientas/auditar.mjs
+        run: npm run audit
 
       - name: Run Node tests
-        run: |
-          set -e
-          for test in herramientas/pruebas/*.mjs; do
-            echo "== $test =="
-            node --no-warnings "$test"
-          done
+        run: npm run test:node
 
       - name: Set up Python
         uses: actions/setup-python@v5
