@@ -8,7 +8,7 @@
 
 Las versiones de Babylon.js, Rapier, Cannon.js y esbuild están fijadas en `package-lock.json`. No instales versiones sueltas: `npm ci` restaura las versiones exactas.
 
-El ZIP de entrega también incluye `node_modules` para que el proyecto llegue con sus dependencias presentes. Ese directorio se generó en Linux; al usar otro sistema operativo, ejecuta `npm ci` para restaurar los binarios adecuados a tu equipo.
+Para mantener el ZIP ligero y compatible con distintos sistemas, no incluye `node_modules`. Las dependencias y sus versiones exactas están declaradas en `package-lock.json`; ejecuta `npm ci` desde la raíz del proyecto para instalarlas.
 
 ## Preparar el proyecto
 
