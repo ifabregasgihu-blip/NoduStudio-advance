@@ -8,6 +8,8 @@
 
 Las versiones de Babylon.js, Rapier, Cannon.js y esbuild están fijadas en `package-lock.json`. No instales versiones sueltas: `npm ci` restaura las versiones exactas.
 
+El ZIP de entrega también incluye `node_modules` para que el proyecto llegue con sus dependencias presentes. Ese directorio se generó en Linux; al usar otro sistema operativo, ejecuta `npm ci` para restaurar los binarios adecuados a tu equipo.
+
 ## Preparar el proyecto
 
 Abre una terminal en la carpeta raíz de NoduStudio y ejecuta:
