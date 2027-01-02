@@ -35,7 +35,7 @@ La prueba de navegador recorre flujos principales de acceso, IDE, proyectos, Lab
 
 ## Pendientes y cómo proceder
 
-1. **Confirmar Pages después de publicar:** comprobar en GitHub Actions que el nuevo flujo inicia y termina correctamente. Una ejecución anterior falló antes de iniciar trabajos (`startup_failure`); la configuración nueva es reproducible localmente, pero necesita confirmación en GitHub.
+1. **Desbloquear Pages en GitHub:** la ejecución del commit `3d11998` terminó como `startup_failure` con cero trabajos; GitHub no permitió reintentarla. La configuración nueva es reproducible localmente, pero el despliegue remoto sigue sin confirmarse. Revisar la disponibilidad/permisos de Actions y volver a disparar el flujo.
 2. **Optimizar solo con mediciones:** el resaltado sigue procesando el documento completo y la búsqueda global vuelve a recorrer los archivos. Medir con proyectos grandes antes de introducir resaltado incremental, virtualización o índices.
 3. **Mejorar accesibilidad de pestañas:** verificar navegación con flechas, foco y atributos ARIA de las pestañas del IDE; completarla si todavía no cumple el patrón de pestañas accesibles.
 4. **Separar responsabilidades gradualmente:** `editor/ide.js` concentra varias áreas. Extraer primero controladores independientes de documentos, búsqueda e interfaz cuando existan pruebas suficientes para conservar el comportamiento.
